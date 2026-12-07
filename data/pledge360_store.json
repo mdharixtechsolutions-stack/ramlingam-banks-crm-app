@@ -1,0 +1,860 @@
+{
+  "goldRates": {
+    "rate24k": 7850,
+    "rate22k": 7200,
+    "rate18k": 5890,
+    "silverRate10g": 960,
+    "previousRate24k": 7920,
+    "previousRate22k": 7260,
+    "previousRate18k": 5940,
+    "previousSilverRate10g": 970,
+    "safeLtvThreshold": 75,
+    "updatedAt": "2026-11-27T16:08:12.737Z",
+    "rateHistory": [
+      {
+        "date": "2026-11-25",
+        "rate24k": 7960,
+        "rate22k": 7300,
+        "rate18k": 5970,
+        "silverRate10g": 975
+      },
+      {
+        "date": "2026-11-26",
+        "rate24k": 7920,
+        "rate22k": 7260,
+        "rate18k": 5940,
+        "silverRate10g": 970
+      },
+      {
+        "date": "2026-11-27",
+        "rate24k": 7850,
+        "rate22k": 7200,
+        "rate18k": 5890,
+        "silverRate10g": 960
+      }
+    ]
+  },
+  "schemes": [],
+  "locations": [
+    {
+      "id": 1,
+      "location_code": "LOC-TNJ-01",
+      "location_name": "Thanjavur",
+      "location_type": "branch",
+      "address": "Thanjavur, Tamil Nadu",
+      "city": "Thanjavur",
+      "state": "Tamil Nadu",
+      "pincode": "613001",
+      "phone": "+91 4362 243456",
+      "in_charge": "R. Srinivasan",
+      "vault_capacity_kg": 50,
+      "is_active": 1
+    }
+  ],
+  "associates": [],
+  "jewelMaster": [
+    {
+      "id": 1,
+      "category": "Gold",
+      "item_name": "Traditional Bangles (வளையல்)",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Wax/Lac Dross Deduction (1-2%)",
+      "description": "Plain or antique studded pair bangles",
+      "is_active": 1
+    },
+    {
+      "id": 2,
+      "category": "Gold",
+      "item_name": "Rope / Figaro Chain (தங்க சங்கிலி)",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Hook/Solder Deduction (0.2g)",
+      "description": "Machine made or handcrafted gold chain",
+      "is_active": 1
+    },
+    {
+      "id": 3,
+      "category": "Gold",
+      "item_name": "Bridal Choker Necklace (ஆரம்)",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Enamel/Stone Deduction",
+      "description": "Heavy bridal necklace with stones",
+      "is_active": 1
+    },
+    {
+      "id": 4,
+      "category": "Gold",
+      "item_name": "Sovereign Bullion Coin (தங்க காசு)",
+      "standard_purity": "24K (999)",
+      "deduction_rule": "Zero Deduction",
+      "description": "Certified pure gold 8g/4g coin",
+      "is_active": 1
+    },
+    {
+      "id": 5,
+      "category": "Gold",
+      "item_name": "Men Signet Ring (மோதிரம்)",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Synthetic Stone Deduction",
+      "description": "Cast gold gent or lady ring",
+      "is_active": 1
+    },
+    {
+      "id": 6,
+      "category": "Gold",
+      "item_name": "Lakshmi Hanging Jhumkas (ஜிமிக்கி)",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Screw/Stem Actual Deduction",
+      "description": "Traditional design earrings",
+      "is_active": 1
+    },
+    {
+      "id": 7,
+      "category": "Silver",
+      "item_name": "Silver Anklet Kolusu (கொலுசு)",
+      "standard_purity": "925 Silver",
+      "deduction_rule": "Steel Screw Deduction (0.5g)",
+      "description": "Hallmarked fine silver anklets",
+      "is_active": 1
+    }
+  ],
+  "staff": [
+    {
+      "id": 1,
+      "staff_code": "STF-01",
+      "username": "admin",
+      "password_hash": "scrypt$2b067c960880b4f0fbffa2aa0237fd1b$97d0f1e2ad9e7c490f2343e8cd3655f85710ee013cfcfe43242b9f34d38479e59d48dad3a7b07e0c964716581f0332732cdb0cef3e271654e292dad8f330038a",
+      "full_name": "System Super Administrator",
+      "role": "Super Admin",
+      "phone": "9840001100",
+      "branch_location_id": 1,
+      "branch_name": "Thanjavur",
+      "all_branches": true,
+      "login_from_time": "00:00",
+      "login_to_time": "23:59",
+      "permissions": [
+        "dashboard",
+        "masters",
+        "customer",
+        "entry",
+        "action_list",
+        "pending_list",
+        "reports",
+        "accounts",
+        "staff",
+        "settings"
+      ],
+      "allowed_company_ids": [
+        1,
+        2
+      ],
+      "is_active": 1
+    }
+  ],
+  "staffAttendance": [],
+  "staffSalarySlips": [],
+  "staffLoginLogs": [],
+  "passwordResetRequests": [],
+  "companies": [
+    {
+      "id": 1,
+      "company_name": "Ramalingam Bankers",
+      "short_code": "RB",
+      "tagline": "Authorized Pawn Brokers & Gold Loan Bankers",
+      "address": "No,2/418/9. Main road puthuviduthi, Karamabakudi taluk, Pudukottai District",
+      "phone": "+91 44 2434 5678, +91 98401 12233",
+      "email": "operations@pledge360.in",
+      "upi_id": "srimurugangold@upi",
+      "license_no": "PB/CHN/2026/891",
+      "gst_no": "33AAACP3601K1Z5",
+      "logo_url": "",
+      "pledge_prefix": "PKT",
+      "repledge_prefix": "RPL",
+      "receipt_prefix": "RCP",
+      "voucher_prefix": "VCH",
+      "is_default": true,
+      "is_active": true
+    }
+  ],
+  "settings": {
+    "company_name": "Ramalingam Bankers",
+    "license_no": "PB/CHN/2026/891",
+    "gstin": "33AAACP3601K1Z5",
+    "tagline": "Authorized Pawn Brokers & Gold Loan Bankers",
+    "phone": "+91 44 2434 5678, +91 98401 12233",
+    "email": "operations@pledge360.in",
+    "upi_id": "srimurugangold@upi",
+    "address": "No,2/418/9. Main road puthuviduthi, Karamabakudi taluk, Pudukottai District",
+    "receipt_printer_type": "laser_a4",
+    "auto_barcode_prefix": "PKT",
+    "enable_photo_mandatory": 1,
+    "multi_language": {
+      "default_language": "en",
+      "enabled_languages": [
+        "en",
+        "ta",
+        "hi",
+        "te",
+        "kn",
+        "ml"
+      ],
+      "enable_google_translate_print": true
+    },
+    "prefix_settings": {
+      "customer_prefix": "CUST",
+      "pledge_prefix": "PKT",
+      "repledge_prefix": "RPL",
+      "receipt_prefix": "RCP",
+      "voucher_prefix": "VCH",
+      "staff_prefix": "STF"
+    },
+    "telephony": {
+      "provider": "exotel",
+      "account_sid": "",
+      "api_key": "",
+      "api_token": "",
+      "caller_id": "+91 44 2434 5678",
+      "default_language": "ta-IN",
+      "enabled": false
+    },
+    "pledge_print_design": {
+      "header_title": "PLEDGE TICKET & GOLD APPRAISAL CONTRACT",
+      "sub_title": "Authorized Pawn Brokers & Gold Loan Bankers",
+      "print_layout": "dual_copy",
+      "paper_size": "a4",
+      "show_company_logo": true,
+      "show_branch_details": true,
+      "show_license_gst": true,
+      "show_loan_date": true,
+      "show_due_date": true,
+      "show_doc_appraisal_fees": true,
+      "show_interest_method": true,
+      "show_emi_breakdown": true,
+      "show_damage_condition": true,
+      "show_scale_badge": true,
+      "show_customer_photo": true,
+      "show_jewel_photo": true,
+      "show_customer_signature": true,
+      "show_authorized_signature": true,
+      "show_qr_code": true,
+      "show_barcode": true,
+      "show_terms": true,
+      "terms_text": "1. The borrower affirms unencumbered legal ownership of all pledged jewellery. 2. Interest and repayment shall be settled according to the selected scheme and terms. 3. Overdue notices will be served after the statutory grace period before any public auction procedure."
+    },
+    "backup_history": [],
+    "customer_app": {
+      "enabled": false
+    }
+  },
+  "geo_locations": {
+    "states": [
+      {
+        "id": "TN",
+        "name": "Tamil Nadu",
+        "code": "TN"
+      },
+      {
+        "id": "KA",
+        "name": "Karnataka",
+        "code": "KA"
+      },
+      {
+        "id": "KL",
+        "name": "Kerala",
+        "code": "KL"
+      },
+      {
+        "id": "AP",
+        "name": "Andhra Pradesh",
+        "code": "AP"
+      },
+      {
+        "id": "TS",
+        "name": "Telangana",
+        "code": "TS"
+      }
+    ],
+    "districts": [
+      {
+        "id": "TN-CHN",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu",
+        "name": "Chennai"
+      },
+      {
+        "id": "TN-CGL",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu",
+        "name": "Chengalpattu"
+      },
+      {
+        "id": "TN-KCH",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu",
+        "name": "Kanchipuram"
+      },
+      {
+        "id": "TN-CBE",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu",
+        "name": "Coimbatore"
+      },
+      {
+        "id": "TN-MDU",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu",
+        "name": "Madurai"
+      },
+      {
+        "id": "TN-SLM",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu",
+        "name": "Salem"
+      },
+      {
+        "id": "TN-TRY",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu",
+        "name": "Tiruchirappalli"
+      },
+      {
+        "id": "TN-TVR",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu",
+        "name": "Tiruvallur"
+      },
+      {
+        "id": "TN-VLR",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu",
+        "name": "Vellore"
+      },
+      {
+        "id": "TN-TNJ",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu",
+        "name": "Thanjavur"
+      },
+      {
+        "id": "KA-BLR",
+        "state_id": "KA",
+        "state_name": "Karnataka",
+        "name": "Bengaluru Urban"
+      },
+      {
+        "id": "KL-EKM",
+        "state_id": "KL",
+        "state_name": "Kerala",
+        "name": "Ernakulam"
+      },
+      {
+        "id": "AP-VSP",
+        "state_id": "AP",
+        "state_name": "Andhra Pradesh",
+        "name": "Visakhapatnam"
+      },
+      {
+        "id": "TS-HYD",
+        "state_id": "TS",
+        "state_name": "Telangana",
+        "name": "Hyderabad"
+      }
+    ],
+    "cities": [
+      {
+        "id": "CITY-CHN",
+        "district_id": "TN-CHN",
+        "state_id": "TN",
+        "name": "Chennai"
+      },
+      {
+        "id": "CITY-TBM",
+        "district_id": "TN-CGL",
+        "state_id": "TN",
+        "name": "Tambaram"
+      },
+      {
+        "id": "CITY-CGL",
+        "district_id": "TN-CGL",
+        "state_id": "TN",
+        "name": "Chengalpattu"
+      },
+      {
+        "id": "CITY-KCH",
+        "district_id": "TN-KCH",
+        "state_id": "TN",
+        "name": "Kanchipuram"
+      },
+      {
+        "id": "CITY-CBE",
+        "district_id": "TN-CBE",
+        "state_id": "TN",
+        "name": "Coimbatore"
+      },
+      {
+        "id": "CITY-MDU",
+        "district_id": "TN-MDU",
+        "state_id": "TN",
+        "name": "Madurai"
+      },
+      {
+        "id": "CITY-SLM",
+        "district_id": "TN-SLM",
+        "state_id": "TN",
+        "name": "Salem"
+      },
+      {
+        "id": "CITY-TRY",
+        "district_id": "TN-TRY",
+        "state_id": "TN",
+        "name": "Trichy"
+      },
+      {
+        "id": "CITY-BLR",
+        "district_id": "KA-BLR",
+        "state_id": "KA",
+        "name": "Bengaluru"
+      },
+      {
+        "id": "CITY-KOC",
+        "district_id": "KL-EKM",
+        "state_id": "KL",
+        "name": "Kochi"
+      },
+      {
+        "id": "CITY-VSP",
+        "district_id": "AP-VSP",
+        "state_id": "AP",
+        "name": "Visakhapatnam"
+      },
+      {
+        "id": "CITY-HYD",
+        "district_id": "TS-HYD",
+        "state_id": "TS",
+        "name": "Hyderabad"
+      }
+    ],
+    "taluks": [
+      {
+        "id": "TLK-MAM",
+        "city_id": "CITY-CHN",
+        "district_id": "TN-CHN",
+        "state_id": "TN",
+        "name": "Mambalam"
+      },
+      {
+        "id": "TLK-GDY",
+        "city_id": "CITY-CHN",
+        "district_id": "TN-CHN",
+        "state_id": "TN",
+        "name": "Guindy"
+      },
+      {
+        "id": "TLK-MYL",
+        "city_id": "CITY-CHN",
+        "district_id": "TN-CHN",
+        "state_id": "TN",
+        "name": "Mylapore"
+      },
+      {
+        "id": "TLK-EGM",
+        "city_id": "CITY-CHN",
+        "district_id": "TN-CHN",
+        "state_id": "TN",
+        "name": "Egmore"
+      },
+      {
+        "id": "TLK-VEL",
+        "city_id": "CITY-CHN",
+        "district_id": "TN-CHN",
+        "state_id": "TN",
+        "name": "Velachery"
+      },
+      {
+        "id": "TLK-AMN",
+        "city_id": "CITY-CHN",
+        "district_id": "TN-CHN",
+        "state_id": "TN",
+        "name": "Aminjikarai"
+      },
+      {
+        "id": "TLK-PBR",
+        "city_id": "CITY-CHN",
+        "district_id": "TN-CHN",
+        "state_id": "TN",
+        "name": "Perambur"
+      },
+      {
+        "id": "TLK-TND",
+        "city_id": "CITY-CHN",
+        "district_id": "TN-CHN",
+        "state_id": "TN",
+        "name": "Tondiarpet"
+      },
+      {
+        "id": "TLK-TBM",
+        "city_id": "CITY-TBM",
+        "district_id": "TN-CGL",
+        "state_id": "TN",
+        "name": "Tambaram"
+      },
+      {
+        "id": "TLK-PLV",
+        "city_id": "CITY-TBM",
+        "district_id": "TN-CGL",
+        "state_id": "TN",
+        "name": "Pallavaram"
+      },
+      {
+        "id": "TLK-VND",
+        "city_id": "CITY-TBM",
+        "district_id": "TN-CGL",
+        "state_id": "TN",
+        "name": "Vandalur"
+      },
+      {
+        "id": "TLK-CGL",
+        "city_id": "CITY-CGL",
+        "district_id": "TN-CGL",
+        "state_id": "TN",
+        "name": "Chengalpattu"
+      },
+      {
+        "id": "TLK-THP",
+        "city_id": "CITY-CGL",
+        "district_id": "TN-CGL",
+        "state_id": "TN",
+        "name": "Thiruporur"
+      },
+      {
+        "id": "TLK-KCH",
+        "city_id": "CITY-KCH",
+        "district_id": "TN-KCH",
+        "state_id": "TN",
+        "name": "Kanchipuram"
+      },
+      {
+        "id": "TLK-WAL",
+        "city_id": "CITY-KCH",
+        "district_id": "TN-KCH",
+        "state_id": "TN",
+        "name": "Walajabad"
+      },
+      {
+        "id": "TLK-CBN",
+        "city_id": "CITY-CBE",
+        "district_id": "TN-CBE",
+        "state_id": "TN",
+        "name": "Coimbatore North"
+      },
+      {
+        "id": "TLK-CBS",
+        "city_id": "CITY-CBE",
+        "district_id": "TN-CBE",
+        "state_id": "TN",
+        "name": "Coimbatore South"
+      },
+      {
+        "id": "TLK-POL",
+        "city_id": "CITY-CBE",
+        "district_id": "TN-CBE",
+        "state_id": "TN",
+        "name": "Pollachi"
+      },
+      {
+        "id": "TLK-MDN",
+        "city_id": "CITY-MDU",
+        "district_id": "TN-MDU",
+        "state_id": "TN",
+        "name": "Madurai North"
+      },
+      {
+        "id": "TLK-MDS",
+        "city_id": "CITY-MDU",
+        "district_id": "TN-MDU",
+        "state_id": "TN",
+        "name": "Madurai South"
+      },
+      {
+        "id": "TLK-SLM",
+        "city_id": "CITY-SLM",
+        "district_id": "TN-SLM",
+        "state_id": "TN",
+        "name": "Salem"
+      },
+      {
+        "id": "TLK-ATT",
+        "city_id": "CITY-SLM",
+        "district_id": "TN-SLM",
+        "state_id": "TN",
+        "name": "Attur"
+      },
+      {
+        "id": "TLK-TRE",
+        "city_id": "CITY-TRY",
+        "district_id": "TN-TRY",
+        "state_id": "TN",
+        "name": "Trichy East"
+      },
+      {
+        "id": "TLK-TRW",
+        "city_id": "CITY-TRY",
+        "district_id": "TN-TRY",
+        "state_id": "TN",
+        "name": "Trichy West"
+      },
+      {
+        "id": "TLK-SRG",
+        "city_id": "CITY-TRY",
+        "district_id": "TN-TRY",
+        "state_id": "TN",
+        "name": "Srirangam"
+      },
+      {
+        "id": "TLK-BLS",
+        "city_id": "CITY-BLR",
+        "district_id": "KA-BLR",
+        "state_id": "KA",
+        "name": "Bengaluru South"
+      },
+      {
+        "id": "TLK-KOC",
+        "city_id": "CITY-KOC",
+        "district_id": "KL-EKM",
+        "state_id": "KL",
+        "name": "Kochi"
+      },
+      {
+        "id": "TLK-VSP",
+        "city_id": "CITY-VSP",
+        "district_id": "AP-VSP",
+        "state_id": "AP",
+        "name": "Visakhapatnam Urban"
+      },
+      {
+        "id": "TLK-HYD",
+        "city_id": "CITY-HYD",
+        "district_id": "TS-HYD",
+        "state_id": "TS",
+        "name": "Secunderabad"
+      }
+    ]
+  },
+  "ledgers": [
+    {
+      "id": 1,
+      "company_id": 1,
+      "company_name": "Ramalingam Bankers",
+      "code": "LED-1001",
+      "name": "Cash in Hand (Safe Vault)",
+      "group": "Current Assets",
+      "type": "Asset",
+      "opening_balance": 0,
+      "current_balance": 0
+    },
+    {
+      "id": 2,
+      "company_id": 1,
+      "company_name": "Ramalingam Bankers",
+      "code": "LED-1002",
+      "name": "Gold Loan Principal Advance",
+      "group": "Loans & Advances",
+      "type": "Asset",
+      "opening_balance": 0,
+      "current_balance": 0
+    },
+    {
+      "id": 3,
+      "company_id": 1,
+      "company_name": "Ramalingam Bankers",
+      "code": "LED-1003",
+      "name": "Indian Bank Current A/c",
+      "group": "Bank Accounts",
+      "type": "Asset",
+      "opening_balance": 0,
+      "current_balance": 0
+    },
+    {
+      "id": 4,
+      "company_id": 1,
+      "company_name": "Ramalingam Bankers",
+      "code": "LED-2001",
+      "name": "Bank Refinance Repledge Borrowing",
+      "group": "Secured Loans",
+      "type": "Liability",
+      "opening_balance": 0,
+      "current_balance": 0
+    },
+    {
+      "id": 5,
+      "company_id": 1,
+      "company_name": "Ramalingam Bankers",
+      "code": "LED-3001",
+      "name": "Gold Loan Interest Yield Income",
+      "group": "Direct Incomes",
+      "type": "Income",
+      "opening_balance": 0,
+      "current_balance": 0
+    },
+    {
+      "id": 6,
+      "company_id": 1,
+      "company_name": "Ramalingam Bankers",
+      "code": "LED-3002",
+      "name": "Appraisal & Processing Fee",
+      "group": "Indirect Incomes",
+      "type": "Income",
+      "opening_balance": 0,
+      "current_balance": 0
+    },
+    {
+      "id": 7,
+      "company_id": 1,
+      "company_name": "Ramalingam Bankers",
+      "code": "LED-4001",
+      "name": "Associate Bank Refinance Interest Expense",
+      "group": "Direct Expenses",
+      "type": "Expense",
+      "opening_balance": 0,
+      "current_balance": 0
+    },
+    {
+      "id": 8,
+      "company_id": 1,
+      "company_name": "Ramalingam Bankers",
+      "code": "LED-4002",
+      "name": "Vault Security & Insurance Expense",
+      "group": "Administrative Expenses",
+      "type": "Expense",
+      "opening_balance": 0,
+      "current_balance": 0
+    },
+    {
+      "id": 9,
+      "company_id": 2,
+      "company_name": "Murugan Bankers & Jewellers",
+      "code": "LED-2001B",
+      "name": "Cash in Hand (MBJ Counter)",
+      "group": "Current Assets",
+      "type": "Asset",
+      "opening_balance": 0,
+      "current_balance": 0
+    },
+    {
+      "id": 10,
+      "company_id": 2,
+      "company_name": "Murugan Bankers & Jewellers",
+      "code": "LED-2002B",
+      "name": "Gold Loan Principal Advance (MBJ)",
+      "group": "Loans & Advances",
+      "type": "Asset",
+      "opening_balance": 0,
+      "current_balance": 0
+    },
+    {
+      "id": 11,
+      "company_id": 2,
+      "company_name": "Murugan Bankers & Jewellers",
+      "code": "LED-2003B",
+      "name": "Canara Bank Current A/c (MBJ)",
+      "group": "Bank Accounts",
+      "type": "Asset",
+      "opening_balance": 0,
+      "current_balance": 0
+    },
+    {
+      "id": 12,
+      "company_id": 2,
+      "company_name": "Murugan Bankers & Jewellers",
+      "code": "LED-2004B",
+      "name": "Bank Refinance Borrowing (MBJ)",
+      "group": "Secured Loans",
+      "type": "Liability",
+      "opening_balance": 0,
+      "current_balance": 0
+    },
+    {
+      "id": 13,
+      "company_id": 2,
+      "company_name": "Murugan Bankers & Jewellers",
+      "code": "LED-3001B",
+      "name": "Gold Loan Interest Income (MBJ)",
+      "group": "Direct Incomes",
+      "type": "Income",
+      "opening_balance": 0,
+      "current_balance": 0
+    },
+    {
+      "id": 14,
+      "company_id": 2,
+      "company_name": "Murugan Bankers & Jewellers",
+      "code": "LED-4001B",
+      "name": "Bank Refinance Interest Expense (MBJ)",
+      "group": "Direct Expenses",
+      "type": "Expense",
+      "opening_balance": 0,
+      "current_balance": 0
+    }
+  ],
+  "vouchers": [],
+  "accounts": [],
+  "customers": [],
+  "pledges": [],
+  "repledges": [],
+  "repayments": [],
+  "vaultLockers": [
+    {
+      "id": 1,
+      "locker_code": "Vault-A / Shelf-1",
+      "zone": "Strongroom A",
+      "custodian": "R. Srinivasan",
+      "capacity_grams": 500,
+      "security_grade": "Godrej Defender Plus"
+    },
+    {
+      "id": 2,
+      "locker_code": "Vault-A / Shelf-2 / Box-14",
+      "zone": "Strongroom A",
+      "custodian": "R. Srinivasan",
+      "capacity_grams": 500,
+      "security_grade": "Godrej Defender Plus"
+    },
+    {
+      "id": 3,
+      "locker_code": "Vault-B / Shelf-1 / Box-08",
+      "zone": "Strongroom B",
+      "custodian": "K. Priya",
+      "capacity_grams": 400,
+      "security_grade": "Dual-Key Safe"
+    },
+    {
+      "id": 4,
+      "locker_code": "Vault-B / Shelf-2",
+      "zone": "Strongroom B",
+      "custodian": "K. Priya",
+      "capacity_grams": 400,
+      "security_grade": "Dual-Key Safe"
+    },
+    {
+      "id": 5,
+      "locker_code": "High-Value Safe-C",
+      "zone": "VIP Strongroom",
+      "custodian": "R. Srinivasan",
+      "capacity_grams": 1000,
+      "security_grade": "Biometric Class-BB"
+    }
+  ],
+  "vaultAuditState": {
+    "lastAuditDate": null,
+    "status": "pending",
+    "verifiedPackets": 0,
+    "totalPackets": 0
+  },
+  "vaultAuditHistory": [],
+  "auctions": [],
+  "dayClosings": [],
+  "branchCashBalances": {},
+  "branchBankBalances": {},
+  "branchTransfers": [],
+  "voiceCallLogs": [],
+  "syncIdempotency": {}
+}

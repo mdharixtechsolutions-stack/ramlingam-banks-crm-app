@@ -1,0 +1,20 @@
+{
+  "name": "Ramlingam Bank - Gold Finance & Pledge Management",
+  "short_name": "Ramlingam Bank",
+  "description": "Mobile Admin App for Ramlingam Bank Gold Loan & Finance ERP with real-time sync, offline readiness, appraisal support, and vault operations.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAF8F4",
+  "theme_color": "#B8934A",
+  "categories": ["finance", "productivity", "business"],
+  "icons": [
+    {
+      "src": "/logo.webp",
+      "sizes": "any",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    }
+  ]
+}

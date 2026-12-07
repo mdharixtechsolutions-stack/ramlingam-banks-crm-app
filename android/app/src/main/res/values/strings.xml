@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ramalingam Banks</string>
+    <string name="title_activity_main">Ramalingam Banks</string>
+    <string name="package_name">com.ramalingambanks.crm</string>
+    <string name="custom_url_scheme">com.ramalingambanks.crm</string>
+</resources>
