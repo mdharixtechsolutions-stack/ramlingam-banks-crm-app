@@ -21,16 +21,56 @@ export function formatGrams(val) {
 }
 
 /**
- * Formats an ISO date string to Indian standard DD/MM/YYYY.
+ * Formats an ISO date string (or DD/MM/YYYY) to Indian standard DD/MM/YYYY.
  */
 export function formatDate(isoStr) {
   if (!isoStr || typeof isoStr !== 'string') return '-';
-  const clean = isoStr.split('T')[0];
+  const trimmed = isoStr.trim();
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(trimmed)) return trimmed;
+  const clean = trimmed.split('T')[0];
   const parts = clean.split('-');
-  if (parts.length === 3) {
+  if (parts.length === 3 && parts[0].length === 4) {
     return `${parts[2]}/${parts[1]}/${parts[0]}`;
   }
   return clean;
+}
+
+/**
+ * Parses a DD/MM/YYYY or YYYY-MM-DD date string into ISO YYYY-MM-DD, or returns '' if invalid.
+ */
+export function parseDateToISO(input) {
+  if (!input || typeof input !== 'string') return '';
+  const trimmed = input.trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+    const iso = trimmed.slice(0, 10);
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d) {
+      return iso;
+    }
+    return '';
+  }
+  const ddmmyyyy = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (ddmmyyyy) {
+    const d = Number(ddmmyyyy[1]);
+    const m = Number(ddmmyyyy[2]);
+    const y = Number(ddmmyyyy[3]);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d) {
+      return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+  }
+  return '';
+}
+
+/**
+ * Auto-formats numeric input as DD/MM/YYYY while typing.
+ */
+export function maskDDMMYYYY(raw) {
+  const digits = String(raw || '').replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
 }
 
 /**

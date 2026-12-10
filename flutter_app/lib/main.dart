@@ -829,7 +829,7 @@ class _MainShellState extends State<MainShell> {
                   keyboardType: TextInputType.number,
                   maxLength: 12,
                   decoration: const InputDecoration(
-                    labelText: 'Aadhaar Number (12 digits) *',
+                    labelText: 'Aadhaar Number (12 digits)',
                     counterText: '',
                     border: OutlineInputBorder(),
                   ),
@@ -867,7 +867,7 @@ class _MainShellState extends State<MainShell> {
                                 'Mobile number must be exactly 10 digits.');
                             return;
                           }
-                          if (aadhaar.length != 12) {
+                          if (aadhaar.isNotEmpty && aadhaar.length != 12) {
                             setModalState(() => formError =
                                 'Aadhaar number must be exactly 12 digits.');
                             return;

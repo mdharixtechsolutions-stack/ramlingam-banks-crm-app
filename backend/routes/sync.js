@@ -143,14 +143,18 @@ router.post('/outbox', requireAuth, async (req, res) => {
           const loanYear = loanDateStr.slice(0, 4);
           const packetNo = p.pledge_no && !p.pledge_no.includes('OFF')
             ? p.pledge_no
-            : `PKT-B${branchId}-${loanYear}-${String(pledgeId).padStart(4, '0')}`;
+            : `${loanYear}-${String(pledgeId).padStart(4, '0')}`;
 
           const company = getCompanyById(store, p.company_id || 1);
           const principal = Number(p.loan_amount || p.principal_amount || 0);
-          const docCharges = Number(p.doc_fee || p.doc_charges || 50);
-          const appraisalFee = Number(p.appraisal_fee || 0);
+          const docCharges = Math.max(0, Number(p.doc_fee ?? p.doc_charges ?? 0));
+          const appraisalFee = Math.max(0, Number(p.appraisal_fee ?? 0));
           const interestRate = Number(p.interest_rate_monthly || 1.5);
-          const netDisb = Number(p.net_disbursed_amount ?? Math.max(0, principal - docCharges - appraisalFee));
+          const isPreMethod = String(p.interest_method || 'post').toLowerCase() === 'pre';
+          const advanceInterest = isPreMethod
+            ? Math.max(0, Number(p.advance_interest_deducted ?? Math.round(principal * (interestRate / 100))))
+            : 0;
+          const netDisb = Number(p.net_disbursed_amount ?? Math.max(0, principal - docCharges - appraisalFee - advanceInterest));
           const cleanMode = normalizePaymentMode(p.payment_mode || 'cash');
 
           const newPledge = {
@@ -173,8 +177,10 @@ router.post('/outbox', requireAuth, async (req, res) => {
             loan_amount: principal,
             current_principal_balance: principal,
             interest_rate_monthly: interestRate,
-            interest_method: p.interest_method === 'pre' ? 'pre' : 'post',
+            interest_method: isPreMethod ? 'pre' : 'post',
+            advance_interest_deducted: advanceInterest,
             doc_charges: docCharges,
+            doc_fee: docCharges,
             appraisal_fee: appraisalFee,
             net_disbursed_amount: netDisb,
             payment_mode: cleanMode,
@@ -193,8 +199,15 @@ router.post('/outbox', requireAuth, async (req, res) => {
           // Sync Accounts Ledgers & Vouchers
           const targetCashOrBank = resolveCompanyLedger(store.ledgers, company.id, cleanMode);
           const principalLedger = findCompanyLedger(store.ledgers, company.id, (l) => String(l.name || '').toLowerCase().includes('principal advance'));
+          const feeLedger = findCompanyLedger(store.ledgers, company.id, (l) => String(l.name || '').toLowerCase().includes('fee'));
+          const intLedger = findCompanyLedger(store.ledgers, company.id, (l) => l.type === 'Income' && String(l.name || '').toLowerCase().includes('interest'));
           if (targetCashOrBank) targetCashOrBank.current_balance = Number(targetCashOrBank.current_balance || 0) - netDisb;
           if (principalLedger) principalLedger.current_balance = Number(principalLedger.current_balance || 0) + principal;
+          const totalFees = docCharges + appraisalFee;
+          if (feeLedger && totalFees > 0) feeLedger.current_balance = Number(feeLedger.current_balance || 0) + totalFees;
+          if (isPreMethod && advanceInterest > 0 && intLedger) {
+            intLedger.current_balance = Number(intLedger.current_balance || 0) + advanceInterest;
+          }
 
           const bId = Number(newPledge.location_id || branchId);
           if (isCashPaymentMode(cleanMode) && store.branchCashBalances) {
@@ -221,6 +234,46 @@ router.post('/outbox', requireAuth, async (req, res) => {
             clientTxnId
           });
 
+          if (isPreMethod && advanceInterest > 0) {
+            const preVId = getNextId(store.vouchers);
+            store.vouchers.unshift({
+              id: preVId,
+              voucher_no: `VCH-PRE-B${branchId}-${loanYear}-${100 + preVId}`,
+              date: loanDateStr,
+              company_id: company.id,
+              company_name: company.company_name,
+              type: 'Receipt',
+              debit_ledger: targetCashOrBank?.name || (isCashPaymentMode(cleanMode) ? 'Cash in Hand (Safe Vault)' : 'Indian Bank Current A/c'),
+              credit_ledger: intLedger?.name || 'Gold Loan Interest Yield Income',
+              amount: advanceInterest,
+              mode: formatPaymentModeLabel(cleanMode),
+              ref_no: `${packetNo} / PRE-INT`,
+              party: customer?.full_name || newPledge.customer_name,
+              narration: `[${company.short_code || company.company_name}] Pre-Interest (Advance Month 1) deducted at loan creation (${packetNo})`,
+              clientTxnId: `${clientTxnId}-pre`
+            });
+          }
+
+          if (totalFees > 0) {
+            const feeVId = getNextId(store.vouchers);
+            store.vouchers.unshift({
+              id: feeVId,
+              voucher_no: `VCH-FEE-B${branchId}-${loanYear}-${100 + feeVId}`,
+              date: loanDateStr,
+              company_id: company.id,
+              company_name: company.company_name,
+              type: 'Receipt',
+              debit_ledger: targetCashOrBank?.name || (isCashPaymentMode(cleanMode) ? 'Cash in Hand (Safe Vault)' : 'Indian Bank Current A/c'),
+              credit_ledger: feeLedger?.name || 'Appraisal & Processing Fee',
+              amount: totalFees,
+              mode: formatPaymentModeLabel(cleanMode),
+              ref_no: `${packetNo} / FEES`,
+              party: customer?.full_name || newPledge.customer_name,
+              narration: `[${company.short_code || company.company_name}] Doc Fee ₹${docCharges} + Appraisal Fee ₹${appraisalFee} (${packetNo})`,
+              clientTxnId: `${clientTxnId}-fee`
+            });
+          }
+
           resultData = newPledge;
           break;
         }
@@ -238,34 +291,48 @@ router.post('/outbox', requireAuth, async (req, res) => {
             const cleanMode = normalizePaymentMode(pay.payment_mode || 'cash');
 
             const scheme = (store.schemes || []).find((s) => s.id === pledge.scheme_id) || store.schemes?.[0] || {};
+            const effectivePayDate = (pay.payment_date && typeof pay.payment_date === 'string' && pay.payment_date.trim())
+              ? pay.payment_date.trim()
+              : new Date().toISOString().slice(0, 10);
+            const interestStartDate = pledge.interest_reset_date || pledge.last_interest_settled_date || pledge.loan_date || pledge.disbursement_date;
+            const isResetCycle = Boolean(pledge.interest_reset_date || pledge.last_interest_settled_date);
             const activePast = store.repayments.filter(
               (r) => (Number(r.pledge_id) === Number(pledge.id) || r.pledge_no === pledge.pledge_no) && r.bill_status !== 'cancelled'
             );
-            const pastInt = activePast.reduce((s, r) => s + Number(r.interest_paid || 0), 0);
+            const pastInt = isResetCycle ? 0 : activePast.reduce((s, r) => s + Number(r.interest_paid || 0), 0);
             const curIntCalc = calculatePledgeAccruedInterest({
               principal: Number(pledge.current_principal_balance || 0),
-              loanDate: pledge.loan_date || pledge.disbursement_date,
-              paymentDate: pay.payment_date || new Date().toISOString().slice(0, 10),
+              loanDate: interestStartDate,
+              paymentDate: effectivePayDate,
               pledgeMonthlyRate: pledge.interest_rate_monthly,
               scheme,
-              interestMethod: pledge.interest_method || 'post',
-              advanceInterestDeducted: Number(pledge.advance_interest_deducted || 0),
+              interestMethod: isResetCycle ? 'post' : (pledge.interest_method || 'post'),
+              advanceInterestDeducted: isResetCycle ? 0 : Number(pledge.advance_interest_deducted || 0),
               pastInterestPaid: pastInt
             });
+            const prevCarry = Math.max(0, Number(pledge.interest_carry_forward || 0));
             const prevInt = pledge.accrued_interest !== undefined && pledge.accrued_interest !== null
               ? Number(pledge.accrued_interest)
-              : curIntCalc.calculatedInterest;
+              : Math.max(0, curIntCalc.calculatedInterest + prevCarry);
 
             const remPrin = Math.max(0, Number(pledge.current_principal_balance || 0) - principalPaid);
             const remInt = Math.max(0, prevInt - interestPaid);
             const isClosed = pay.payment_type === 'full_settlement' || Boolean(pay.release_packet) || (remPrin <= 0 && remInt <= 0);
 
             pledge.current_principal_balance = isClosed ? 0 : remPrin;
-            pledge.accrued_interest = isClosed ? 0 : remInt;
-            pledge.total_outstanding = pledge.current_principal_balance + pledge.accrued_interest;
+            pledge.total_outstanding = (isClosed ? 0 : remPrin) + (isClosed ? 0 : remInt);
             if (isClosed) {
+              pledge.accrued_interest = 0;
+              pledge.interest_carry_forward = 0;
               pledge.status = 'closed';
               pledge.closed_at = new Date().toISOString();
+            } else if (interestPaid > 0 || principalPaid > 0 || prevInt === 0) {
+              pledge.interest_reset_date = effectivePayDate;
+              pledge.last_interest_settled_date = effectivePayDate;
+              pledge.interest_carry_forward = remInt;
+              delete pledge.accrued_interest;
+            } else {
+              pledge.accrued_interest = remInt;
             }
 
             const rId = getNextId(store.repayments);
@@ -543,7 +610,7 @@ router.post('/outbox', requireAuth, async (req, res) => {
           let imported = 0;
           for (const row of rows) {
             const rowPledgeId = getNextId(store.pledges);
-            const pktNo = row.loan_no || row.pledge_no || `PKT-B${branchId}-${new Date().getFullYear()}-${String(rowPledgeId).padStart(4, '0')}`;
+            const pktNo = row.loan_no || row.pledge_no || `${new Date().getFullYear()}-${String(rowPledgeId).padStart(4, '0')}`;
             const prin = Number(row.loan_amount || row.principal || 10000);
             store.pledges.unshift({
               id: rowPledgeId,

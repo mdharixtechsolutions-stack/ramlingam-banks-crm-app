@@ -88,7 +88,11 @@ export const ALL_CRUD_SCREENS = [
 export const CRUD_ACTIONS = ['create', 'view', 'edit', 'delete'];
 
 export const VALID_ROLES = [
-  'Super Admin'
+  'Super Admin',
+  'Admin',
+  'Manager',
+  'Office Staff',
+  'Cashier'
 ];
 
 export const ROLE_DEFAULT_PERMISSIONS = {

@@ -3,6 +3,8 @@
  * Computes Total Days and dynamic Interest cleanly across online & offline modes.
  */
 
+import { parseDateToISO } from './formatUtils.js';
+
 function computeSlabRemainder({
   principal,
   monthlyRate,
@@ -211,16 +213,22 @@ export function calculatePledgeInterest({
     };
   }
 
-  const dLoan = new Date(loanDate || new Date());
-  const dPay = new Date(paymentDate || new Date());
-  const utcLoan = Date.UTC(dLoan.getFullYear(), dLoan.getMonth(), dLoan.getDate());
-  const utcPay = Date.UTC(dPay.getFullYear(), dPay.getMonth(), dPay.getDate());
-  const totalDays = Math.max(0, Math.floor((utcPay - utcLoan) / 86400000));
+  const todayIso = new Date().toISOString().split('T')[0];
+  const loanIso = parseDateToISO(String(loanDate || '')) || todayIso;
+  const payIso = parseDateToISO(String(paymentDate || '')) || todayIso;
+  const dLoan = new Date(`${loanIso}T00:00:00Z`);
+  const dPay = new Date(`${payIso}T00:00:00Z`);
+  const totalDays = Math.max(0, Math.floor((dPay.getTime() - dLoan.getTime()) / 86400000));
 
   const isPre = String(interestMethod || 'post').toLowerCase() === 'pre';
-  const slabDays = Number(scheme?.slab_days !== undefined ? scheme.slab_days : 15);
-  const withinSlabCalc = scheme?.within_slab_calc || 'day_wise';
-  const beyondSlabCalc = scheme?.beyond_slab_calc || 'full_month';
+  const rawSlabDays = scheme?.slab_days ?? scheme?.slabDays;
+  const slabDays = rawSlabDays !== undefined && rawSlabDays !== null && rawSlabDays !== ''
+    ? Math.max(0, Number(rawSlabDays))
+    : 15;
+  const rawWithin = String(scheme?.within_slab_calc || scheme?.withinSlabCalc || 'day_wise').toLowerCase().replace(/[\s-]+/g, '_');
+  const withinSlabCalc = rawWithin.includes('half') ? 'half_month' : rawWithin.includes('full') ? 'full_month' : 'day_wise';
+  const rawBeyond = String(scheme?.beyond_slab_calc || scheme?.beyondSlabCalc || 'full_month').toLowerCase().replace(/[\s-]+/g, '_');
+  const beyondSlabCalc = rawBeyond.includes('day') ? 'day_wise' : rawBeyond.includes('next') ? 'next_slab' : 'full_month';
   const roundingRule = scheme?.interest_rounding || 'nearest_1';
 
   let rawInterest = 0;

@@ -208,6 +208,25 @@ export default function AccountsView({
   const liveSummary = useMemo(() => {
     const cashLedgers = ledgers.filter((l) => /cash/i.test(l.group || '') || /cash/i.test(l.name || ''));
     const openingCash = cashLedgers.reduce((s, l) => s + Number(l.opening_balance || 0), 0);
+    const cashPreInterest = pledges
+      .filter((p) => !p.payment_mode || String(p.payment_mode).toLowerCase() === 'cash')
+      .reduce((s, p) => s + Number(p.advance_interest_deducted || 0), 0);
+    const cashFeesCollected = pledges
+      .filter((p) => !p.payment_mode || String(p.payment_mode).toLowerCase() === 'cash')
+      .reduce((s, p) => s + Number(p.doc_fee ?? p.doc_charges ?? 0) + Number(p.appraisal_fee || 0) + Number(p.processing_fee || 0), 0);
+    const cashOtherReceipts = vouchers
+      .filter((v) => {
+        const t = String(v.type || '').toLowerCase();
+        const isInflowType = t === 'receipt' || t === 'capital' || t === 'contra' || t === 'journal';
+        const isCashDebit = /cash/i.test(v.debit_ledger || '');
+        const ref = String(v.ref_no || '');
+        const isAlreadyCounted =
+          ref.includes('/ PRE-INT') ||
+          ref.includes('/ FEES') ||
+          repayments.some((r) => r.receipt_no && ref.startsWith(r.receipt_no));
+        return isInflowType && isCashDebit && !isAlreadyCounted;
+      })
+      .reduce((s, v) => s + Number(v.amount || 0), 0);
     const cashInterest = repayments
       .filter((r) => !r.payment_mode || String(r.payment_mode).toLowerCase() === 'cash')
       .reduce((s, r) => s + Number(r.interest_paid || 0), 0);
@@ -218,12 +237,18 @@ export default function AccountsView({
       .filter((p) => !p.payment_mode || String(p.payment_mode).toLowerCase() === 'cash')
       .reduce((s, p) => s + Number(p.loan_amount || 0), 0);
     const cashExpenses = vouchers
-      .filter((v) => String(v.type || '').toLowerCase() === 'payment' && String(v.mode || 'Cash').toLowerCase() === 'cash')
+      .filter((v) => {
+        const t = String(v.type || '').toLowerCase();
+        const isCashCredit = /cash/i.test(v.credit_ledger || '');
+        const ref = String(v.ref_no || '');
+        const isPledgeDisb = pledges.some((p) => p.pledge_no && ref.startsWith(p.pledge_no) && !ref.includes('/'));
+        return t === 'payment' && isCashCredit && !isPledgeDisb;
+      })
       .reduce((s, v) => s + Number(v.amount || 0), 0);
     const cashContraBank = vouchers
-      .filter((v) => String(v.type || '').toLowerCase() === 'contra' && String(v.mode || '').toLowerCase() === 'cash')
+      .filter((v) => String(v.type || '').toLowerCase() === 'contra' && /cash/i.test(v.credit_ledger || ''))
       .reduce((s, v) => s + Number(v.amount || 0), 0);
-    const totalCashInflow = openingCash + cashInterest + cashPrincipal;
+    const totalCashInflow = openingCash + cashPreInterest + cashFeesCollected + cashOtherReceipts + cashInterest + cashPrincipal;
     const closingCash = Math.max(0, totalCashInflow - cashDisbursed - cashExpenses - cashContraBank);
 
     const bankLedgers = ledgers.filter(
@@ -234,8 +259,13 @@ export default function AccountsView({
       .filter((r) => r.status !== 'closed')
       .reduce((s, r) => s + Number(r.loan_amount || r.repledge_amount || 0), 0);
 
-    const totalInterestIncome = repayments.reduce((s, r) => s + Number(r.interest_paid || 0), 0);
-    const totalFeeIncome = pledges.reduce((s, p) => s + Number(p.processing_fee || 0), 0);
+    const totalPreInterest = pledges.reduce((s, p) => s + Number(p.advance_interest_deducted || 0), 0);
+    const totalCollectedInterest = repayments.reduce((s, r) => s + Number(r.interest_paid || 0), 0);
+    const totalInterestIncome = totalPreInterest + totalCollectedInterest;
+    const totalFeeIncome = pledges.reduce(
+      (s, p) => s + Number(p.doc_fee ?? p.doc_charges ?? 0) + Number(p.appraisal_fee || 0) + Number(p.processing_fee || 0),
+      0
+    );
     const noticeFeeIncome = repayments.reduce((s, r) => s + Number(r.penalty_paid || 0), 0);
     const totalRevenue = totalInterestIncome + totalFeeIncome + noticeFeeIncome;
 
@@ -262,6 +292,9 @@ export default function AccountsView({
 
     return {
       openingCash,
+      cashPreInterest,
+      cashFeesCollected,
+      cashOtherReceipts,
       cashInterest,
       cashPrincipal,
       totalCashInflow,
@@ -272,6 +305,8 @@ export default function AccountsView({
       bankLedgers,
       totalBankBalance,
       activeRepledgeAmount,
+      totalPreInterest,
+      totalCollectedInterest,
       totalInterestIncome,
       totalFeeIncome,
       noticeFeeIncome,
@@ -1049,6 +1084,18 @@ export default function AccountsView({
                   <span className="font-mono font-bold">{fmtInr(liveSummary.openingCash)}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-slate-100">
+                  <span className="text-slate-600">Capital / Cash Receipt Vouchers</span>
+                  <span className="font-mono font-bold text-indigo-700">+{fmtInr(liveSummary.cashOtherReceipts)}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-slate-100">
+                  <span className="text-slate-600">Pre-Interest (Advance Deducted)</span>
+                  <span className="font-mono font-bold text-amber-700">+{fmtInr(liveSummary.cashPreInterest)}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-slate-100">
+                  <span className="text-slate-600">Fees Collected (Doc &amp; Appraisal)</span>
+                  <span className="font-mono font-bold text-emerald-700">+{fmtInr(liveSummary.cashFeesCollected)}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-slate-100">
                   <span className="text-slate-600">Pawn Loan Interest Collections</span>
                   <span className="font-mono font-bold text-emerald-700">+{fmtInr(liveSummary.cashInterest)}</span>
                 </div>
@@ -1243,8 +1290,12 @@ export default function AccountsView({
               <h4 className="text-xs font-bold text-emerald-900 uppercase tracking-wider mb-3">Gross Revenues</h4>
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-700">Gold Loan Customer Interest Yield</span>
-                  <span className="font-mono font-bold text-emerald-700">{fmtInr(liveSummary.totalInterestIncome)}</span>
+                  <span className="text-slate-700">Pre-Interest Income (Advance Deducted)</span>
+                  <span className="font-mono font-bold text-amber-700">{fmtInr(liveSummary.totalPreInterest)}</span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-700">Collected Interest (Repayments &amp; Part-Release)</span>
+                  <span className="font-mono font-bold text-emerald-700">{fmtInr(liveSummary.totalCollectedInterest)}</span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
                   <span className="text-slate-700">Appraisal & Processing Charges</span>
@@ -1396,6 +1447,8 @@ export default function AccountsView({
                     <option value="Current Assets">Current Assets</option>
                     <option value="Loans & Advances">Loans & Advances</option>
                     <option value="Bank Accounts">Bank Accounts</option>
+                    <option value="Capital Account">Capital Account</option>
+                    <option value="Current Liabilities">Current Liabilities</option>
                     <option value="Secured Loans">Secured Loans</option>
                     <option value="Direct Incomes">Direct Incomes</option>
                     <option value="Indirect Incomes">Indirect Incomes</option>

@@ -18,7 +18,7 @@ import {
   getCompanyById,
   findCompanyLedger
 } from '../utils/companyUtils.js';
-import { calculatePledgeAccruedInterest } from '../services/calculationService.js';
+import { calculatePledgeAccruedInterest, parseFlexibleDateToISO } from '../services/calculationService.js';
 
 function resolveCompanySettlementLedger(ledgers, companyId, mode) {
   const cid = Number(companyId) || 1;
@@ -160,27 +160,34 @@ function buildEnrichedPledge(pledge, store) {
 
   // Calculate accrued interest to date using unified scheme/slab/finish-month rules
   const loanDateStr = pledge.loan_date || pledge.disbursement_date || new Date().toISOString().split('T')[0];
+  const interestStartDateStr = pledge.interest_reset_date || pledge.last_interest_settled_date || loanDateStr;
+  const isResetCycle = Boolean(pledge.interest_reset_date || pledge.last_interest_settled_date);
   const todayIso = new Date().toISOString().split('T')[0];
   const monthlyRate = Number(pledge.interest_rate_monthly || scheme?.interest_rate_monthly || 1.5);
 
   const activeRepayments = repayments.filter((r) => r.bill_status !== 'cancelled');
   const totalInterestPaid = activeRepayments.reduce((sum, r) => sum + Number(r.interest_paid || 0), 0);
   const totalPrincipalPaid = activeRepayments.reduce((sum, r) => sum + Number(r.principal_paid || 0), 0);
+  const cycleRepayments = isResetCycle
+    ? activeRepayments.filter((r) => String(r.payment_date || '') > String(interestStartDateStr) && r.payment_type !== 'part_release')
+    : activeRepayments;
+  const cycleInterestPaid = cycleRepayments.reduce((sum, r) => sum + Number(r.interest_paid || 0), 0);
 
   const accruedCalc = calculatePledgeAccruedInterest({
     principal: Number(pledge.current_principal_balance ?? pledge.loan_amount ?? 0),
-    loanDate: loanDateStr,
+    loanDate: interestStartDateStr,
     paymentDate: todayIso,
     pledgeMonthlyRate: monthlyRate,
     scheme: scheme || {},
-    interestMethod: pledge.interest_method || 'post',
-    advanceInterestDeducted: Number(pledge.advance_interest_deducted || 0),
-    pastInterestPaid: totalInterestPaid
+    interestMethod: isResetCycle ? 'post' : (pledge.interest_method || 'post'),
+    advanceInterestDeducted: isResetCycle ? 0 : Number(pledge.advance_interest_deducted || 0),
+    pastInterestPaid: cycleInterestPaid
   });
   const daysElapsed = accruedCalc.totalDays;
+  const carryForwardInterest = Math.max(0, Number(pledge.interest_carry_forward || 0));
   const accruedInterest = pledge.accrued_interest !== undefined && pledge.accrued_interest !== null
     ? Math.max(0, Number(pledge.accrued_interest))
-    : accruedCalc.calculatedInterest;
+    : Math.max(0, accruedCalc.calculatedInterest + carryForwardInterest);
 
   const normalizedJewelPhotos = Array.isArray(pledge.jewel_photos) && pledge.jewel_photos.length > 0
     ? pledge.jewel_photos.filter(Boolean)
@@ -277,6 +284,8 @@ function buildEnrichedPledge(pledge, store) {
     emi_amount: Number(pledge.emi_amount || 0),
     emi_schedule: Array.isArray(pledge.emi_schedule) ? pledge.emi_schedule : [],
     part_release_history: Array.isArray(pledge.part_release_history) ? pledge.part_release_history : [],
+    interest_reset_date: pledge.interest_reset_date || null,
+    last_interest_settled_date: pledge.last_interest_settled_date || null,
     topup_history: Array.isArray(pledge.topup_history) ? pledge.topup_history : [],
     margin_call_history: Array.isArray(pledge.margin_call_history) ? pledge.margin_call_history : [],
     active_items_count: activeItems.length,
@@ -426,8 +435,8 @@ router.post('/', (req, res) => {
       scale_reading_at = null
     } = req.body;
 
-    if (!customer_id || !loan_amount || !net_weight) {
-      return res.status(400).json({ error: 'Customer, loan amount and net weight are required' });
+    if (!customer_id || !loan_amount || Number(loan_amount) <= 0) {
+      return res.status(400).json({ error: 'Customer and valid loan amount are required' });
     }
 
     const store = getStore();
@@ -450,7 +459,11 @@ router.post('/', (req, res) => {
       customer.thumb_url = String(customer_thumb_url).trim();
     }
 
-    const scheme = store.schemes.find((s) => s.id === Number(scheme_id)) || store.schemes[0];
+    const scheme = store.schemes.find((s) => s.id === Number(scheme_id)) || store.schemes[0] || {
+      id: Number(scheme_id) || 1,
+      interest_rate_monthly: Number(req.body.interest_rate_monthly || 1.5),
+      max_tenure_months: 12
+    };
     const cleanMode = normalizePaymentMode(payment_mode);
     const rawRepaymentType = req.body.loan_repayment_type !== undefined ? req.body.loan_repayment_type : req.body.repayment_type;
     const cleanRepaymentType = String(rawRepaymentType || 'interest').toLowerCase() === 'emi' ? 'emi' : 'interest';
@@ -464,28 +477,31 @@ router.post('/', (req, res) => {
     const nextId = store.pledges.length > 0 ? Math.max(...store.pledges.map((p) => p.id)) + 1 : 1;
     const companyPledgeCount = store.pledges.filter((p) => (Number(p.company_id) || 1) === company.id).length + 1;
     const packetSerial = String(companyPledgeCount).padStart(4, '0');
-    const pktPrefix = String(company.pledge_prefix || store.settings?.prefix_settings?.pledge_prefix || store.settings?.auto_barcode_prefix || 'PKT').trim().toUpperCase();
+    const rawPrefix = company.pledge_prefix !== undefined
+      ? company.pledge_prefix
+      : (store.settings?.prefix_settings?.pledge_prefix ?? '');
+    const pktPrefix = String(rawPrefix || '').trim().toUpperCase();
     const year = new Date().getFullYear();
-    const pledge_no = `${pktPrefix}-${year}-${packetSerial}`;
+    const pledge_no = pktPrefix ? `${pktPrefix}-${year}-${packetSerial}` : `${year}-${packetSerial}`;
     const packet_barcode = `${pktPrefix}${year}${packetSerial}BARCODE`;
 
-    const cleanLoanDate = loan_date && !Number.isNaN(new Date(loan_date).getTime())
-      ? String(loan_date).split('T')[0]
-      : new Date().toISOString().split('T')[0];
+    const cleanLoanDate = parseFlexibleDateToISO(loan_date);
     const disbursement_date = cleanLoanDate;
 
     let due_date;
-    if (passedDueDate && !Number.isNaN(new Date(passedDueDate).getTime())) {
-      due_date = String(passedDueDate).split('T')[0];
+    if (passedDueDate) {
+      due_date = parseFlexibleDateToISO(passedDueDate);
     } else {
       const dueDateObj = new Date(`${cleanLoanDate}T00:00:00`);
       dueDateObj.setMonth(dueDateObj.getMonth() + (cleanRepaymentType === 'emi' ? cleanTenureMonths : (scheme.max_tenure_months || 12)));
       due_date = dueDateObj.toISOString().split('T')[0];
     }
 
-    const gross = Number(gross_weight) || 0;
-    const stone = Number(stone_weight) || 0;
-    const net = Number(net_weight) || gross - stone;
+    const gross = Math.max(0, Number(gross_weight) || 0);
+    const stone = Math.max(0, Number(stone_weight) || 0);
+    const net = net_weight !== undefined && net_weight !== null && net_weight !== ''
+      ? Math.max(0, Number(net_weight) || 0)
+      : Math.max(0, gross - stone);
 
     const goldRate =
       Number(market_rate_per_gram) ||
@@ -493,8 +509,8 @@ router.post('/', (req, res) => {
     const valuation = Number(market_valuation) || Math.round(net * goldRate);
     const maxLoan = Math.round(valuation * (Number(ltv_percent) / 100));
     const principal = Number(loan_amount);
-    const procFee = Number(processing_fee) || Math.round(principal * 0.005);
-    const docChg = Number(doc_charges !== undefined ? doc_charges : (doc_fee !== undefined ? doc_fee : 50)) || 0;
+    const procFee = Math.max(0, Math.round(Number(processing_fee) || 0));
+    const docChg = Number(doc_charges !== undefined ? doc_charges : (doc_fee !== undefined ? doc_fee : 0)) || 0;
     const appFee = Number(appraisal_fee || 0);
 
     const emiPlan = cleanRepaymentType === 'emi'
@@ -612,7 +628,11 @@ router.post('/', (req, res) => {
     const totalFees = procFee + docChg + appFee;
     if (feeLedger && totalFees > 0) feeLedger.current_balance = Number(feeLedger.current_balance || 0) + totalFees;
     if (cleanInterestMethod === 'pre' && advanceInterest > 0) {
-      const intLedger = findCompanyLedger(store.ledgers, company.id, (l) => String(l.name || '').toLowerCase().includes('interest income'));
+      const intLedger = findCompanyLedger(
+        store.ledgers,
+        company.id,
+        (l) => l.type === 'Income' && String(l.name || '').toLowerCase().includes('interest')
+      );
       if (intLedger) intLedger.current_balance = Number(intLedger.current_balance || 0) + advanceInterest;
     }
 
@@ -643,6 +663,49 @@ router.post('/', (req, res) => {
         party: customer.full_name,
         narration: `[${company.short_code || company.company_name}] ${cleanRepaymentType === 'emi' ? 'EMI ' : ''}Loan disbursed via ${formatPaymentModeLabel(cleanMode)} for ${net}g net gold (${pledge_no})`
       });
+
+      if (cleanInterestMethod === 'pre' && advanceInterest > 0) {
+        const preVchId = nextVchId + 1;
+        const intLedger = findCompanyLedger(
+          store.ledgers,
+          company.id,
+          (l) => l.type === 'Income' && String(l.name || '').toLowerCase().includes('interest')
+        );
+        store.vouchers.unshift({
+          id: preVchId,
+          voucher_no: `${vchPrefix}-${year}-${100 + preVchId}`,
+          company_id: company.id,
+          company_name: company.company_name,
+          date: disbursement_date,
+          type: 'Receipt',
+          debit_ledger: settlementLedger?.name || (isCashPaymentMode(cleanMode) ? 'Cash in Hand (Safe Vault)' : 'Indian Bank Current A/c'),
+          credit_ledger: intLedger?.name || 'Gold Loan Interest Yield Income',
+          amount: advanceInterest,
+          mode: formatPaymentModeLabel(cleanMode),
+          ref_no: `${pledge_no} / PRE-INT`,
+          party: customer.full_name,
+          narration: `[${company.short_code || company.company_name}] Pre-Interest (Advance Month 1) deducted at loan creation (${pledge_no})`
+        });
+      }
+
+      if (totalFees > 0) {
+        const feeVchId = store.vouchers.length > 0 ? Math.max(...store.vouchers.map((v) => v.id)) + 1 : 1;
+        store.vouchers.unshift({
+          id: feeVchId,
+          voucher_no: `${vchPrefix}-${year}-${100 + feeVchId}`,
+          company_id: company.id,
+          company_name: company.company_name,
+          date: disbursement_date,
+          type: 'Receipt',
+          debit_ledger: settlementLedger?.name || (isCashPaymentMode(cleanMode) ? 'Cash in Hand (Safe Vault)' : 'Indian Bank Current A/c'),
+          credit_ledger: feeLedger?.name || 'Appraisal & Processing Fee',
+          amount: totalFees,
+          mode: formatPaymentModeLabel(cleanMode),
+          ref_no: `${pledge_no} / FEES`,
+          party: customer.full_name,
+          narration: `[${company.short_code || company.company_name}] Doc Fee ₹${docChg} + Appraisal Fee ₹${appFee}${procFee > 0 ? ` + Proc Fee ₹${procFee}` : ''} (${pledge_no})`
+        });
+      }
     }
 
     return res.status(201).json({
@@ -1387,19 +1450,27 @@ router.post('/:id/part-release', requireCrudPermission(['pledge', 'action_list',
     );
     const pastIntPaid = activePastReps.reduce((s, r) => s + Number(r.interest_paid || 0), 0);
     const scheme = (store.schemes || []).find((s) => s.id === pledge.scheme_id) || store.schemes?.[0] || {};
+    const isResetBefore = Boolean(pledge.interest_reset_date || pledge.last_interest_settled_date);
+    const interestStartForRelease = pledge.interest_reset_date || pledge.last_interest_settled_date || pledge.loan_date || pledge.disbursement_date || effectiveDate;
+    const cyclePastIntPaid = isResetBefore
+      ? activePastRepayments
+          .filter((r) => String(r.payment_date || '') > String(interestStartForRelease) && r.payment_type !== 'part_release')
+          .reduce((s, r) => s + Number(r.interest_paid || 0), 0)
+      : pastIntPaid;
     const schemeCalc = calculatePledgeAccruedInterest({
       principal: currentPrincipal,
-      loanDate: pledge.loan_date || pledge.disbursement_date || effectiveDate,
+      loanDate: interestStartForRelease,
       paymentDate: effectiveDate,
       pledgeMonthlyRate: pledge.interest_rate_monthly,
       scheme,
-      interestMethod: pledge.interest_method || 'post',
-      advanceInterestDeducted: Number(pledge.advance_interest_deducted || 0),
-      pastInterestPaid: pastIntPaid
+      interestMethod: isResetBefore ? 'post' : (pledge.interest_method || 'post'),
+      advanceInterestDeducted: isResetBefore ? 0 : Number(pledge.advance_interest_deducted || 0),
+      pastInterestPaid: cyclePastIntPaid
     });
+    const prevCarry = Math.max(0, Number(pledge.interest_carry_forward || 0));
     const curInt = pledge.accrued_interest !== undefined && pledge.accrued_interest !== null
       ? Number(pledge.accrued_interest)
-      : schemeCalc.calculatedInterest;
+      : Math.max(0, schemeCalc.calculatedInterest + prevCarry);
     const newInterestBalance = Math.max(0, curInt - intPaid);
 
     pledge.gross_weight = remGross;
@@ -1408,7 +1479,11 @@ router.post('/:id/part-release', requireCrudPermission(['pledge', 'action_list',
     pledge.market_valuation = newMarketValuation;
     pledge.max_eligible_loan = newMaxEligibleLoan;
     pledge.current_principal_balance = newPrincipalBalance;
-    pledge.accrued_interest = newInterestBalance;
+    // Keep original loan_date / disbursement_date unchanged; reset subsequent interest calculation from payment/release date
+    pledge.interest_reset_date = effectiveDate;
+    pledge.last_interest_settled_date = effectiveDate;
+    pledge.interest_carry_forward = newInterestBalance;
+    delete pledge.accrued_interest;
     pledge.total_outstanding = newPrincipalBalance + newInterestBalance;
     pledge.part_release_count = (Number(pledge.part_release_count) || 0) + 1;
     pledge.active_items_count = remainingActiveItems.length;
@@ -1493,7 +1568,11 @@ router.post('/:id/part-release', requireCrudPermission(['pledge', 'action_list',
 
     if (totalPaid > 0) {
       const targetLedger = resolveCompanySettlementLedger(store.ledgers, prCompany.id, cleanMode);
-      const interestLedger = findCompanyLedger(store.ledgers, prCompany.id, (l) => String(l.name || '').toLowerCase().includes('interest yield'));
+      const interestLedger = findCompanyLedger(
+        store.ledgers,
+        prCompany.id,
+        (l) => l.type === 'Income' && String(l.name || '').toLowerCase().includes('interest')
+      );
       const principalLedger = findCompanyLedger(store.ledgers, prCompany.id, (l) => String(l.name || '').toLowerCase().includes('principal advance'));
       if (targetLedger) targetLedger.current_balance = Number(targetLedger.current_balance || 0) + totalPaid;
       if (interestLedger && (intPaid + penPaid) > 0) {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { formatDate, parseDateToISO, maskDDMMYYYY } from '../utils/formatUtils.js';
 import {
   CheckCircle2,
   X,
@@ -39,6 +40,7 @@ export default function RepaymentModal({
     Number(pledge?.company_id) || companies[0]?.id || 1
   );
   const [paymentDate, setPaymentDate] = useState(todayIso);
+  const [paymentDateInput, setPaymentDateInput] = useState(() => formatDate(todayIso));
   const [paymentType, setPaymentType] = useState('full_settlement'); // 'full_settlement' | 'interest_only' | 'part_principal' | 'part_release' | 'emi_installment'
   const [calcQuote, setCalcQuote] = useState(null);
   const [loadingQuote, setLoadingQuote] = useState(true);
@@ -91,7 +93,7 @@ export default function RepaymentModal({
         const quote = await api.calculateRepaymentQuote({ pledge_id: pledge.id, as_of_date: paymentDate });
         if (cancelled) return;
         setCalcQuote(quote);
-        if (paymentType === 'interest_only' || paymentType === 'part_release') {
+        if (paymentType === 'interest_only' || paymentType === 'part_release' || paymentType === 'part_principal') {
           setInterestPaid(quote.accrued_interest);
         } else if (paymentType === 'full_settlement') {
           setPrincipalPaid(quote.current_principal);
@@ -575,7 +577,7 @@ export default function RepaymentModal({
                     </div>
                     <div className="space-y-0.5 text-right">
                       <div>Packet No: <strong className="font-mono text-indigo-950">{completedReceipt.pledge_no}</strong></div>
-                      <div>Loan Date: <strong className="font-mono">{completedReceipt.loan_date || loanDateDisplay}</strong></div>
+                      <div>Loan Date: <strong className="font-mono">{formatDate(completedReceipt.loan_date || loanDateDisplay)}</strong></div>
                       <div>Total Days: <strong className="font-mono">{completedReceipt.total_days || 0} Days</strong></div>
                     </div>
                   </div>
@@ -774,7 +776,7 @@ export default function RepaymentModal({
                         <span>Dates &amp; Scheme Interest</span>
                       </div>
                       <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
-                        Today: {todayIso}
+                        Today: {formatDate(todayIso)}
                       </span>
                     </div>
 
@@ -782,7 +784,7 @@ export default function RepaymentModal({
                       <div className="bg-white/90 p-2 rounded-lg border border-slate-200">
                         <span className="text-[9.5px] uppercase font-bold text-slate-500 block">Loan Date</span>
                         <span className="font-mono font-bold text-slate-900 text-[11px] block mt-0.5">
-                          {loanDateDisplay}
+                          {formatDate(loanDateDisplay)}
                         </span>
                       </div>
 
@@ -790,12 +792,34 @@ export default function RepaymentModal({
                         <label className="text-[9.5px] uppercase font-bold text-blue-900 block">
                           Payment Date
                         </label>
-                        <input
-                          type="date"
-                          value={paymentDate}
-                          onChange={(e) => setPaymentDate(e.target.value)}
-                          className="w-full mt-0.5 bg-blue-50/60 border border-blue-300 rounded px-1.5 py-0.5 text-[11px] font-mono font-bold text-slate-900 focus:outline-none cursor-pointer"
-                        />
+                        <div className="flex items-center gap-1 mt-0.5">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="DD/MM/YYYY"
+                            value={paymentDateInput}
+                            onChange={(e) => {
+                              const masked = maskDDMMYYYY(e.target.value);
+                              setPaymentDateInput(masked);
+                              const iso = parseDateToISO(masked);
+                              if (iso) setPaymentDate(iso);
+                            }}
+                            className="w-full bg-blue-50/60 border border-blue-300 rounded px-1.5 py-0.5 text-[11px] font-mono font-bold text-slate-900 focus:outline-none"
+                          />
+                          <input
+                            type="date"
+                            value={paymentDate}
+                            onChange={(e) => {
+                              const iso = e.target.value;
+                              if (iso) {
+                                setPaymentDate(iso);
+                                setPaymentDateInput(formatDate(iso));
+                              }
+                            }}
+                            aria-label="Pick Payment Date"
+                            className="w-6 shrink-0 bg-blue-50/60 border border-blue-300 rounded px-0.5 py-0.5 text-[11px] font-mono text-slate-900 focus:outline-none cursor-pointer"
+                          />
+                        </div>
                       </div>
 
                       <div className="bg-white/90 p-2 rounded-lg border border-slate-200">
@@ -803,6 +827,11 @@ export default function RepaymentModal({
                         <span className="font-mono font-black text-amber-800 text-sm tabular-nums block mt-0.5">
                           {loadingQuote ? '...' : `${calcQuote?.days_elapsed ?? 0}d`}
                         </span>
+                        {!loadingQuote && calcQuote?.billable_days !== undefined && calcQuote?.billable_days !== calcQuote?.days_elapsed && (
+                          <span className="text-[9.5px] font-mono font-semibold text-blue-700 block">
+                            Billable: {calcQuote.billable_days}d
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -814,8 +843,10 @@ export default function RepaymentModal({
                             ₹{currentAccruedIntVal.toLocaleString('en-IN')}
                           </span>
                         </div>
-                        {calcQuote?.calculation_notes && (
-                          <p className="text-[10px] text-amber-900/90 mt-0.5 line-clamp-2">{calcQuote.calculation_notes}</p>
+                        {(calcQuote?.calculation_notes || calcQuote?.notes) && (
+                          <p className="text-[10px] text-amber-900/90 mt-0.5 leading-snug">
+                            {calcQuote.calculation_notes || calcQuote.notes}
+                          </p>
                         )}
                       </div>
                       <button

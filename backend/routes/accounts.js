@@ -17,6 +17,29 @@ function applyLedgerDelta(ledgers, ledgerName, amount, isDebit, companyId = null
   target.current_balance = Number(target.current_balance || 0) + delta;
 }
 
+function syncBranchCashBankFromVoucher(store, voucher, multiplier = 1, branchId = 1) {
+  if (!voucher) return;
+  const amt = (Number(voucher.amount) || 0) * multiplier;
+  const debitName = String(voucher.debit_ledger || '').toLowerCase();
+  const creditName = String(voucher.credit_ledger || '').toLowerCase();
+  if (store.branchCashBalances) {
+    if (debitName.includes('cash')) {
+      store.branchCashBalances[branchId] = Number(store.branchCashBalances[branchId] || 0) + amt;
+    }
+    if (creditName.includes('cash')) {
+      store.branchCashBalances[branchId] = Number(store.branchCashBalances[branchId] || 0) - amt;
+    }
+  }
+  if (store.branchBankBalances) {
+    if (debitName.includes('bank') && !debitName.includes('borrowing') && !debitName.includes('refinance')) {
+      store.branchBankBalances[branchId] = Number(store.branchBankBalances[branchId] || 0) + amt;
+    }
+    if (creditName.includes('bank') && !creditName.includes('borrowing') && !creditName.includes('refinance')) {
+      store.branchBankBalances[branchId] = Number(store.branchBankBalances[branchId] || 0) - amt;
+    }
+  }
+}
+
 // GET /api/accounts — Full chart of accounts (ledgers) & vouchers synced with live store & Company Filter
 router.get('/', (req, res) => {
   try {
@@ -175,9 +198,10 @@ router.post('/vouchers', (req, res) => {
 
     store.vouchers.unshift(newVoucher);
 
-    // Sync affected company ledger current balances immediately
+    // Sync affected company ledger current balances & branch cash/bank immediately
     applyLedgerDelta(store.ledgers, newVoucher.debit_ledger, numAmount, true, company.id);
     applyLedgerDelta(store.ledgers, newVoucher.credit_ledger, numAmount, false, company.id);
+    syncBranchCashBankFromVoucher(store, newVoucher, 1, Number(req.auth?.user?.branch_location_id || 1));
 
     return res.status(201).json({
       message: `Voucher ${newVoucher.voucher_no} posted under ${company.company_name}.`,
@@ -214,9 +238,10 @@ router.put('/vouchers/:id', (req, res) => {
       return res.status(400).json({ error: 'Voucher amount must be greater than zero.' });
     }
 
-    // Reverse previous ledger impact before applying updated entry
-    applyLedgerDelta(store.ledgers, vch.debit_ledger, -Number(vch.amount || 0), true);
-    applyLedgerDelta(store.ledgers, vch.credit_ledger, -Number(vch.amount || 0), false);
+    // Reverse previous ledger & branch cash/bank impact before applying updated entry
+    applyLedgerDelta(store.ledgers, vch.debit_ledger, -Number(vch.amount || 0), true, vch.company_id);
+    applyLedgerDelta(store.ledgers, vch.credit_ledger, -Number(vch.amount || 0), false, vch.company_id);
+    syncBranchCashBankFromVoucher(store, vch, -1, Number(req.auth?.user?.branch_location_id || 1));
 
     vch.type = String(type);
     vch.date = String(date);
@@ -228,8 +253,9 @@ router.put('/vouchers/:id', (req, res) => {
     vch.party = String(party || '');
     vch.narration = String(narration || '');
 
-    applyLedgerDelta(store.ledgers, vch.debit_ledger, numAmount, true);
-    applyLedgerDelta(store.ledgers, vch.credit_ledger, numAmount, false);
+    applyLedgerDelta(store.ledgers, vch.debit_ledger, numAmount, true, vch.company_id);
+    applyLedgerDelta(store.ledgers, vch.credit_ledger, numAmount, false, vch.company_id);
+    syncBranchCashBankFromVoucher(store, vch, 1, Number(req.auth?.user?.branch_location_id || 1));
 
     return res.json({ message: 'Voucher updated and ledgers synchronized.', voucher: vch });
   } catch (err) {
@@ -247,8 +273,9 @@ router.delete('/vouchers/:id', (req, res) => {
     if (idx === -1) return res.status(404).json({ error: 'Voucher not found.' });
 
     const [removed] = store.vouchers.splice(idx, 1);
-    applyLedgerDelta(store.ledgers, removed.debit_ledger, -Number(removed.amount || 0), true);
-    applyLedgerDelta(store.ledgers, removed.credit_ledger, -Number(removed.amount || 0), false);
+    applyLedgerDelta(store.ledgers, removed.debit_ledger, -Number(removed.amount || 0), true, removed.company_id);
+    applyLedgerDelta(store.ledgers, removed.credit_ledger, -Number(removed.amount || 0), false, removed.company_id);
+    syncBranchCashBankFromVoucher(store, removed, -1, Number(req.auth?.user?.branch_location_id || 1));
 
     return res.json({ message: 'Voucher voided and ledger balances restored.' });
   } catch (err) {

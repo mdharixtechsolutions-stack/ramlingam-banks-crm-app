@@ -911,7 +911,7 @@ export default function CustomerManager({
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Aadhaar Card No (12 Digits) *</label>
+                  <label className="block font-bold text-slate-700 mb-1">Aadhaar Card No (12 Digits)</label>
                   <input
                     type="text"
                     inputMode="numeric"

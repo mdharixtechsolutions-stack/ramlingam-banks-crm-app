@@ -55,7 +55,7 @@ import {
   canDo
 } from '../utils/permissions.js';
 
-const STAFF_ROLES = ['Super Admin'];
+const STAFF_ROLES = ['Super Admin', 'Admin', 'Manager', 'Office Staff', 'Cashier'];
 
 const LANGUAGE_OPTIONS = [
   { code: 'en', name: 'English', native: 'English' },
@@ -143,7 +143,7 @@ export default function StaffSettingsView({
     gst_no: '',
     logo_url: '',
     payment_qr_image: '',
-    pledge_prefix: 'PKT',
+    pledge_prefix: '',
     repledge_prefix: 'RPL',
     receipt_prefix: 'RCP',
     voucher_prefix: 'VCH',
@@ -210,7 +210,7 @@ export default function StaffSettingsView({
 
   const [prefixSettings, setPrefixSettings] = useState({
     customer_prefix: 'CUST',
-    pledge_prefix: 'PKT',
+    pledge_prefix: '',
     repledge_prefix: 'RPL',
     receipt_prefix: 'RCP',
     voucher_prefix: 'VCH',
@@ -637,7 +637,7 @@ export default function StaffSettingsView({
       gst_no: comp.gst_no || '',
       logo_url: comp.logo_url || '',
       payment_qr_image: comp.payment_qr_image || '',
-      pledge_prefix: comp.pledge_prefix || 'PKT',
+      pledge_prefix: comp.pledge_prefix ?? '',
       repledge_prefix: comp.repledge_prefix || 'RPL',
       receipt_prefix: comp.receipt_prefix || 'RCP',
       voucher_prefix: comp.voucher_prefix || 'VCH',
@@ -2041,7 +2041,7 @@ export default function StaffSettingsView({
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
                     {[
                       { key: 'customer_prefix', label: 'Customer ID Prefix', sample: (v) => `${v || 'CUST'}-1004` },
-                      { key: 'pledge_prefix', label: 'Pledge / Loan No Prefix', sample: (v) => `${v || 'PKT'}-2026-0004` },
+                      { key: 'pledge_prefix', label: 'Loan No Prefix (Optional)', sample: (v) => v ? `${v}-2026-0004` : '2026-0004' },
                       { key: 'repledge_prefix', label: 'Repledge Ref Prefix', sample: (v) => `${v || 'RPL'}-BANK-2026-02` },
                       { key: 'receipt_prefix', label: 'Repayment Receipt Prefix', sample: (v) => `${v || 'RCP'}-2026-0002` },
                       { key: 'voucher_prefix', label: 'Account Voucher Prefix', sample: (v) => `${v || 'VCH'}-2026-105` },

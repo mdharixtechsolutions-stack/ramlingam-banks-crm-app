@@ -137,10 +137,10 @@ router.post('/', requireCrudPermission('customer', 'create'), async (req, res) =
     }
 
     const cleanAadhaarDigits = normalizeAadhaarDigits(aadhaar_number);
-    if (!AADHAAR_REGEX.test(cleanAadhaarDigits)) {
+    if (cleanAadhaarDigits && !AADHAAR_REGEX.test(cleanAadhaarDigits)) {
       return res.status(400).json({ error: 'Aadhaar number must be strictly 12 numeric digits.' });
     }
-    const formattedAadhaar = formatAadhaarDigits(cleanAadhaarDigits);
+    const formattedAadhaar = cleanAadhaarDigits ? formatAadhaarDigits(cleanAadhaarDigits) : '';
 
     const cleanPan = normalizePan(pan_number);
     if (cleanPan && !PAN_REGEX.test(cleanPan)) {

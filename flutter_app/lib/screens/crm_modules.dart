@@ -36,7 +36,7 @@ class _NewPledgeSheetState extends State<NewPledgeSheet> {
   String _purity = '22K';
   String _payMode = 'cash';
 
-  final _grossCtrl = TextEditingController(text: '10');
+  final _grossCtrl = TextEditingController(text: '0');
   final _stoneCtrl = TextEditingController(text: '0');
   final _loanCtrl = TextEditingController();
 
@@ -101,8 +101,8 @@ class _NewPledgeSheetState extends State<NewPledgeSheet> {
     final loanAmt = double.tryParse(_loanCtrl.text.trim()) ?? 0;
     final gross = double.tryParse(_grossCtrl.text.trim()) ?? 0;
     final stone = double.tryParse(_stoneCtrl.text.trim()) ?? 0;
-    if (_customerId == null || _schemeId == null || _netWt <= 0 || loanAmt <= 0) {
-      setState(() => _error = 'Select customer, scheme, valid gold weight (> 0g), and loan amount.');
+    if (_customerId == null || _netWt < 0 || loanAmt <= 0) {
+      setState(() => _error = 'Select customer, non-negative weight, and loan amount (> 0).');
       return;
     }
 
@@ -113,7 +113,7 @@ class _NewPledgeSheetState extends State<NewPledgeSheet> {
     try {
       await widget.api.createPledge({
         'customer_id': _customerId,
-        'scheme_id': _schemeId,
+        'scheme_id': _schemeId ?? 1,
         'location_id': _locationId ?? 1,
         'loan_amount': loanAmt,
         'gross_weight': gross,
@@ -123,6 +123,7 @@ class _NewPledgeSheetState extends State<NewPledgeSheet> {
         'market_rate_per_gram': _ratePerG,
         'market_valuation': (_netWt * _ratePerG).round(),
         'ltv_percent': 75,
+        'interest_method': 'pre',
         'payment_mode': _payMode,
         'items': [
           {

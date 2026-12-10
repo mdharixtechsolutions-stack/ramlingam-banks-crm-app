@@ -454,6 +454,8 @@ router.post('/calculate', (req, res) => {
     const effectiveDateStr = String(payment_date || as_of_date || calculation_date || todayIso).trim();
 
     const loanDateStr = pledge.loan_date || pledge.disbursement_date || todayIso;
+    const interestStartDateStr = pledge.interest_reset_date || pledge.last_interest_settled_date || loanDateStr;
+    const isResetCycle = Boolean(pledge.interest_reset_date || pledge.last_interest_settled_date);
     const disDate = new Date(loanDateStr);
     const calcDate = new Date(effectiveDateStr);
     const dueDate = new Date(pledge.due_date || loanDateStr);
@@ -474,21 +476,34 @@ router.post('/calculate', (req, res) => {
     const activePastRepayments = (store.repayments || []).filter(
       (r) => (Number(r.pledge_id) === Number(pledge.id) || r.pledge_no === pledge.pledge_no) && r.bill_status !== 'cancelled'
     );
-    const pastInterestPaid = activePastRepayments.reduce((s, r) => s + Number(r.interest_paid || 0), 0);
+    const cyclePastInterestPaid = isResetCycle
+      ? activePastRepayments
+          .filter((r) => String(r.payment_date || '') > String(interestStartDateStr) && r.payment_type !== 'part_release')
+          .reduce((s, r) => s + Number(r.interest_paid || 0), 0)
+      : activePastRepayments.reduce((s, r) => s + Number(r.interest_paid || 0), 0);
 
     const calcResult = calculatePledgeAccruedInterest({
       principal,
-      loanDate: loanDateStr,
+      loanDate: interestStartDateStr,
       paymentDate: effectiveDateStr,
       pledgeMonthlyRate: pledge.interest_rate_monthly,
       scheme: scheme || {},
-      interestMethod: pledge.interest_method || 'post',
-      advanceInterestDeducted: Number(pledge.advance_interest_deducted || 0),
-      pastInterestPaid
+      interestMethod: isResetCycle ? 'post' : (pledge.interest_method || 'post'),
+      advanceInterestDeducted: isResetCycle ? 0 : Number(pledge.advance_interest_deducted || 0),
+      pastInterestPaid: cyclePastInterestPaid
     });
 
-    const effectiveAccruedInterest = calcResult.calculatedInterest;
-    const calculationNotes = calcResult.calculationNotes;
+    const carryForwardInt = Math.max(0, Number(pledge.interest_carry_forward || 0));
+    const effectiveAccruedInterest = Math.max(0, calcResult.calculatedInterest + carryForwardInt);
+    const fmtDDMMYYYY = (iso) => {
+      const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || '');
+    };
+    const cyclePrefix = isResetCycle
+      ? `Active period: ${fmtDDMMYYYY(interestStartDate)} → ${fmtDDMMYYYY(effectiveDateStr)} on ₹${principal.toLocaleString('en-IN')} | `
+      : '';
+    const carryNote = carryForwardInt > 0 ? ` + ₹${carryForwardInt.toLocaleString('en-IN')} carry-forward` : '';
+    const calculationNotes = `${cyclePrefix}${calcResult.calculationNotes}${carryNote}`;
 
     // Overdue penalty
     let penalty = 0;
@@ -514,6 +529,8 @@ router.post('/calculate', (req, res) => {
       due_date: pledge.due_date,
       total_days: daysElapsed,
       days_elapsed: daysElapsed,
+      billable_days: calcResult.billableDays,
+      interest_cycle_days: calcResult.totalDays,
       is_overdue: isOverdue,
       overdue_days: overdueDays,
       current_principal: principal,
@@ -600,25 +617,32 @@ router.post('/', requireCrudPermission(['pledge', 'action_list', 'bill_reports',
     const activePastRepayments = (store.repayments || []).filter(
       (r) => (Number(r.pledge_id) === Number(pledge.id) || r.pledge_no === pledge.pledge_no) && r.bill_status !== 'cancelled'
     );
-    const pastInterestPaid = activePastRepayments.reduce((s, r) => s + Number(r.interest_paid || 0), 0);
+    const isResetCyclePay = Boolean(pledge.interest_reset_date || pledge.last_interest_settled_date);
+    const payInterestStart = pledge.interest_reset_date || pledge.last_interest_settled_date || pledge.loan_date || pledge.disbursement_date || new Date().toISOString().split('T')[0];
+    const pastInterestPaid = isResetCyclePay
+      ? activePastRepayments
+          .filter((r) => String(r.payment_date || '') > String(payInterestStart) && r.payment_type !== 'part_release')
+          .reduce((s, r) => s + Number(r.interest_paid || 0), 0)
+      : activePastRepayments.reduce((s, r) => s + Number(r.interest_paid || 0), 0);
 
     const schemeForCalc = (store.schemes || []).find((s) => s.id === pledge.scheme_id) || store.schemes?.[0] || {};
     const calcFallback = calculatePledgeAccruedInterest({
       principal: Number(pledge.current_principal_balance || pledge.loan_amount || 0),
-      loanDate: pledge.loan_date || pledge.disbursement_date || new Date().toISOString().split('T')[0],
+      loanDate: payInterestStart,
       paymentDate: payment_date || new Date().toISOString().split('T')[0],
       pledgeMonthlyRate: pledge.interest_rate_monthly,
       scheme: schemeForCalc,
-      interestMethod: pledge.interest_method || 'post',
-      advanceInterestDeducted: Number(pledge.advance_interest_deducted || 0),
+      interestMethod: isResetCyclePay ? 'post' : (pledge.interest_method || 'post'),
+      advanceInterestDeducted: isResetCyclePay ? 0 : Number(pledge.advance_interest_deducted || 0),
       pastInterestPaid
     });
 
+    const prevCarryPay = Math.max(0, Number(pledge.interest_carry_forward || 0));
     let currentInt = 0;
     if (pledge.accrued_interest !== undefined && pledge.accrued_interest !== null) {
       currentInt = Math.max(0, Number(pledge.accrued_interest));
     } else {
-      currentInt = calcFallback.calculatedInterest;
+      currentInt = Math.max(0, calcFallback.calculatedInterest + prevCarryPay);
     }
 
     const currentPrin = Number(pledge.current_principal_balance);
@@ -644,7 +668,11 @@ router.post('/', requireCrudPermission(['pledge', 'action_list', 'bill_reports',
     const cleanMode = normalizePaymentMode(payment_mode);
     const isCashMode = isCashPaymentMode(cleanMode);
     const targetCashOrBank = findCashOrBankLedger(store.ledgers, cleanMode, company.id);
-    const interestLedger = findCompanyLedger(store.ledgers, company.id, (l) => String(l.name || '').toLowerCase().includes('interest yield'));
+    const interestLedger = findCompanyLedger(
+      store.ledgers,
+      company.id,
+      (l) => l.type === 'Income' && String(l.name || '').toLowerCase().includes('interest')
+    );
     const principalLedger = findCompanyLedger(store.ledgers, company.id, (l) => String(l.name || '').toLowerCase().includes('principal advance'));
     if (targetCashOrBank) targetCashOrBank.current_balance = Number(targetCashOrBank.current_balance || 0) + totalPaid;
     if (interestLedger && intPaid > 0) interestLedger.current_balance = Number(interestLedger.current_balance || 0) + intPaid;
@@ -721,8 +749,19 @@ router.post('/', requireCrudPermission(['pledge', 'action_list', 'bill_reports',
 
     // Update pledge state & mark EMI schedule installment(s) if applicable
     pledge.current_principal_balance = remainingPrincipal;
-    pledge.accrued_interest = remainingInterest;
     pledge.total_outstanding = totalRemainingBalance;
+    if (isFullyClosed) {
+      pledge.accrued_interest = 0;
+      pledge.interest_carry_forward = 0;
+    } else if (intPaid > 0 || prinPaid > 0 || currentInt === 0) {
+      // Keep original loan_date unchanged; reset subsequent interest accrual from payment date on remaining principal
+      pledge.interest_reset_date = effectivePaymentDate;
+      pledge.last_interest_settled_date = effectivePaymentDate;
+      pledge.interest_carry_forward = remainingInterest;
+      delete pledge.accrued_interest;
+    } else {
+      pledge.accrued_interest = remainingInterest;
+    }
     if (pledge.loan_repayment_type === 'emi' && Array.isArray(pledge.emi_schedule)) {
       if (isFullyClosed) {
         pledge.emi_schedule.forEach((row) => {

@@ -54,6 +54,7 @@ import {
   isValidPan,
   validateCustomerIdentity
 } from '../utils/validationUtils.js';
+import { formatDate, parseDateToISO, maskDDMMYYYY } from '../utils/formatUtils.js';
 
 export default function PledgeForm({
   customers = [],
@@ -84,7 +85,11 @@ export default function PledgeForm({
   const isEditMode = Boolean(editingPledge && editingPledge.id);
   const editHydratedIdRef = useRef(null);
   const [loanDate, setLoanDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [loanDateInput, setLoanDateInput] = useState(() => formatDate(new Date().toISOString().split('T')[0]));
   const [editDueDate, setEditDueDate] = useState(editingPledge?.due_date || '');
+  const [editDueDateInput, setEditDueDateInput] = useState(() =>
+    editingPledge?.due_date ? formatDate(editingPledge.due_date) : ''
+  );
   const [editReason, setEditReason] = useState('');
 
   // Customer Type Selection State: 'existing' or 'new'
@@ -185,9 +190,9 @@ export default function PledgeForm({
       item_type: jewels[0]?.item_name || 'Traditional Bangles (வளையல்)',
       item_description: '22K Hallmarked Pair Bangles',
       quantity: 2,
-      gross_weight: 24.500,
-      stone_weight: 0.500,
-      net_weight: 24.000,
+      gross_weight: 0,
+      stone_weight: 0,
+      net_weight: 0,
       purity: '22K (916)',
       damage: 'None / Good Condition',
       weight_capture_mode: 'manual',
@@ -222,10 +227,10 @@ export default function PledgeForm({
   // Loan, Repayment Type (Interest / EMI), Payment Mode (Cash/Bank/UPI/Card), Fees and LTV parameters
   const [ltvPercent, setLtvPercent] = useState(75);
   const [sanctionedLoan, setSanctionedLoan] = useState(125000);
-  const [processingFeePercent, setProcessingFeePercent] = useState(0.5);
-  const [docCharges, setDocCharges] = useState(50);
+  const [processingFeePercent, setProcessingFeePercent] = useState(0);
+  const [docCharges, setDocCharges] = useState(0);
   const [appraisalFee, setAppraisalFee] = useState(0);
-  const [interestMethod, setInterestMethod] = useState('post'); // 'post' | 'pre'
+  const [interestMethod, setInterestMethod] = useState('pre'); // Pre-Interest only
   const [disbursementPaymentMode, setDisbursementPaymentMode] = useState('cash');
   const [disbursementRef, setDisbursementRef] = useState('');
   const [loanRepaymentType, setLoanRepaymentType] = useState('interest'); // 'interest' | 'emi'
@@ -286,6 +291,7 @@ export default function PledgeForm({
     setVaultLocation(editingPledge.vault_location || 'Vault-A / Shelf-1');
     setNotes(editingPledge.notes || '');
     setEditDueDate(editingPledge.due_date || '');
+    setEditDueDateInput(editingPledge.due_date ? formatDate(editingPledge.due_date) : '');
     setEditReason('');
 
     const custPhoto = editingPledge.customer_photo_url || editingPledge.customer_photo || '';
@@ -365,14 +371,16 @@ export default function PledgeForm({
     setSanctionedLoan(savedLoan);
     if (savedLoan > 0 && editingPledge.processing_fee !== undefined) {
       const pct = Number(((Number(editingPledge.processing_fee) / savedLoan) * 100).toFixed(2));
-      setProcessingFeePercent(Number.isFinite(pct) ? pct : 0.5);
+      setProcessingFeePercent(Number.isFinite(pct) ? pct : 0);
     }
     if (editingPledge.loan_date || editingPledge.disbursement_date) {
-      setLoanDate((editingPledge.loan_date || editingPledge.disbursement_date).split('T')[0]);
+      const iso = (editingPledge.loan_date || editingPledge.disbursement_date).split('T')[0];
+      setLoanDate(iso);
+      setLoanDateInput(formatDate(iso));
     }
     setDocCharges(Number(editingPledge.doc_charges ?? editingPledge.doc_fee ?? 50));
     setAppraisalFee(Number(editingPledge.appraisal_fee ?? 0));
-    setInterestMethod(editingPledge.interest_method === 'pre' ? 'pre' : 'post');
+    setInterestMethod('pre');
     setDisbursementPaymentMode(String(editingPledge.payment_mode || 'cash').toLowerCase());
     setDisbursementRef(editingPledge.transaction_ref || '');
     setLoanRepaymentType(String(editingPledge.loan_repayment_type || 'interest').toLowerCase() === 'emi' ? 'emi' : 'interest');
@@ -896,9 +904,9 @@ export default function PledgeForm({
         item_type: defaultJewel?.item_name || 'Gold Chain (தங்க சங்கிலி)',
         item_description: '22K Hallmarked Chain',
         quantity: 1,
-        gross_weight: 12.000,
-        stone_weight: 0.000,
-        net_weight: 12.000,
+        gross_weight: 0,
+        stone_weight: 0,
+        net_weight: 0,
         purity: purityKarat,
         damage: 'None / Good Condition',
         weight_capture_mode: 'manual',
@@ -1009,9 +1017,9 @@ export default function PledgeForm({
       setFeedback({ type: 'error', message: 'Please select or lookup a customer by Customer ID first.' });
       return;
     }
-    if (totalNetWeight <= 0) {
+    if (totalNetWeight < 0 || totalGrossWeight < 0) {
       setIsSubmitting(false);
-      setFeedback({ type: 'error', message: 'Total net gold weight must be greater than zero.' });
+      setFeedback({ type: 'error', message: 'Gold weight cannot be negative.' });
       return;
     }
     if (!sanctionedLoan || sanctionedLoan <= 0) {
@@ -1807,7 +1815,7 @@ export default function PledgeForm({
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Aadhaar Card No (12 Digits) *</label>
+                  <label className="block font-bold text-slate-700 mb-1">Aadhaar Card No (12 Digits)</label>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -2756,35 +2764,79 @@ export default function PledgeForm({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Loan Date (Disbursement Date) *
+                  Loan Date (DD/MM/YYYY) *
                 </label>
-                <input
-                  type="date"
-                  value={loanDate}
-                  onChange={(e) => setLoanDate(e.target.value)}
-                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
-                  required
-                />
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="DD/MM/YYYY"
+                    value={loanDateInput}
+                    onChange={(e) => {
+                      const masked = maskDDMMYYYY(e.target.value);
+                      setLoanDateInput(masked);
+                      const iso = parseDateToISO(masked);
+                      if (iso) setLoanDate(iso);
+                    }}
+                    className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
+                    required
+                  />
+                  <input
+                    type="date"
+                    value={loanDate}
+                    onChange={(e) => {
+                      const iso = e.target.value;
+                      if (iso) {
+                        setLoanDate(iso);
+                        setLoanDateInput(formatDate(iso));
+                      }
+                    }}
+                    aria-label="Pick Loan Date"
+                    className="w-9 shrink-0 bg-white border border-slate-300 rounded-lg px-1.5 py-1.5 text-xs font-mono text-slate-700 focus:border-amber-500 focus:outline-none cursor-pointer"
+                  />
+                </div>
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-semibold text-slate-700">
-                    Calculated Due Date
+                    Calculated Due Date (DD/MM/YYYY)
                   </label>
                   <span className="text-[10px] text-slate-500">
                     {loanRepaymentType === 'emi' ? `${emiTenureMonths} Mo EMI` : `${selectedScheme?.max_tenure_months || 12} Mo Scheme`}
                   </span>
                 </div>
                 {isEditMode ? (
-                  <input
-                    type="date"
-                    value={editDueDate || computedDueDate}
-                    onChange={(e) => setEditDueDate(e.target.value)}
-                    className="w-full bg-amber-50/50 border border-amber-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-amber-950 focus:border-amber-500 focus:outline-none"
-                  />
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="DD/MM/YYYY"
+                      value={editDueDateInput || formatDate(editDueDate || computedDueDate)}
+                      onChange={(e) => {
+                        const masked = maskDDMMYYYY(e.target.value);
+                        setEditDueDateInput(masked);
+                        const iso = parseDateToISO(masked);
+                        if (iso) setEditDueDate(iso);
+                      }}
+                      className="w-full bg-amber-50/50 border border-amber-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-amber-950 focus:border-amber-500 focus:outline-none"
+                    />
+                    <input
+                      type="date"
+                      value={editDueDate || computedDueDate}
+                      onChange={(e) => {
+                        const iso = e.target.value;
+                        if (iso) {
+                          setEditDueDate(iso);
+                          setEditDueDateInput(formatDate(iso));
+                        }
+                      }}
+                      aria-label="Pick Due Date"
+                      className="w-9 shrink-0 bg-amber-50/50 border border-amber-300 rounded-lg px-1.5 py-1.5 text-xs font-mono text-amber-950 focus:border-amber-500 focus:outline-none cursor-pointer"
+                    />
+                  </div>
                 ) : (
                   <div className="w-full bg-slate-100 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-extrabold text-slate-800 flex items-center justify-between">
-                    <span>{computedDueDate || '—'}</span>
+                    <span>{computedDueDate ? formatDate(computedDueDate) : '—'}</span>
                     <span className="text-[10px] font-sans font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">Auto Synced</span>
                   </div>
                 )}
@@ -2844,7 +2896,6 @@ export default function PledgeForm({
                   onChange={(e) => setInterestMethod(e.target.value)}
                   className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
                 >
-                  <option value="post">Post (Arrears / End of Period)</option>
                   <option value="pre">Pre (Advance / Upfront Interest)</option>
                 </select>
               </div>
@@ -2860,7 +2911,7 @@ export default function PledgeForm({
                     min="0"
                     value={docCharges}
                     onChange={(e) => setDocCharges(Number(e.target.value))}
-                    placeholder="50"
+                    placeholder="0"
                     className="w-full bg-white border border-slate-300 rounded-lg pl-6 pr-3 py-1.5 text-xs font-mono font-bold text-slate-900 tabular-nums focus:border-amber-500 focus:outline-none"
                   />
                 </div>
@@ -3110,10 +3161,12 @@ export default function PledgeForm({
                   ₹{(loanRepaymentType === 'emi' ? estimatedMonthlyEmi : monthlyInterestEstimate).toLocaleString('en-IN')} / mo
                 </span>
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Processing Fee ({processingFeePercent}%):</span>
-                <span>-₹{processingFee}</span>
-              </div>
+              {processingFee > 0 && (
+                <div className="flex justify-between text-slate-600">
+                  <span>Processing Fee ({processingFeePercent}%):</span>
+                  <span>-₹{processingFee}</span>
+                </div>
+              )}
               <div className="flex justify-between text-slate-600">
                 <span>Doc Fee (Packet Seal &amp; Charges):</span>
                 <span>-₹{Number(docCharges) || 0}</span>

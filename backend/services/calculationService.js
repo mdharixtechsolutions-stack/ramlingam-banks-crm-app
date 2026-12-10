@@ -5,6 +5,30 @@
  * (Single, Monthly Dynamic, Tiered Slab, Slab Days, and Finish Month After Int %).
  */
 
+export function parseFlexibleDateToISO(input, fallbackIso = null) {
+  const today = fallbackIso || new Date().toISOString().split('T')[0];
+  if (!input || typeof input !== 'string') return today;
+  const trimmed = input.trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+    const iso = trimmed.slice(0, 10);
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d) return iso;
+  }
+  const ddmmyyyy = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (ddmmyyyy) {
+    const d = Number(ddmmyyyy[1]);
+    const m = Number(ddmmyyyy[2]);
+    const y = Number(ddmmyyyy[3]);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d) {
+      return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+  }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? today : parsed.toISOString().split('T')[0];
+}
+
 function computeSlabRemainderInterest({
   principal,
   monthlyRate,
@@ -225,16 +249,21 @@ export function calculatePledgeAccruedInterest({
   }
 
   const todayIso = new Date().toISOString().split('T')[0];
-  const dLoan = new Date(loanDate || todayIso);
-  const dPay = new Date(paymentDate || todayIso);
-  const utcLoan = Date.UTC(dLoan.getFullYear(), dLoan.getMonth(), dLoan.getDate());
-  const utcPay = Date.UTC(dPay.getFullYear(), dPay.getMonth(), dPay.getDate());
-  const totalDays = Math.max(0, Math.floor((utcPay - utcLoan) / 86400000));
+  const loanIso = parseFlexibleDateToISO(loanDate, todayIso);
+  const payIso = parseFlexibleDateToISO(paymentDate, todayIso);
+  const dLoan = new Date(`${loanIso}T00:00:00Z`);
+  const dPay = new Date(`${payIso}T00:00:00Z`);
+  const totalDays = Math.max(0, Math.floor((dPay.getTime() - dLoan.getTime()) / 86400000));
 
   const isPre = String(interestMethod || 'post').toLowerCase() === 'pre';
-  const slabDays = Number(scheme?.slab_days !== undefined ? scheme.slab_days : 15);
-  const withinSlabCalc = scheme?.within_slab_calc || 'day_wise';
-  const beyondSlabCalc = scheme?.beyond_slab_calc || 'full_month';
+  const rawSlabDays = scheme?.slab_days ?? scheme?.slabDays;
+  const slabDays = rawSlabDays !== undefined && rawSlabDays !== null && rawSlabDays !== ''
+    ? Math.max(0, Number(rawSlabDays))
+    : 15;
+  const rawWithin = String(scheme?.within_slab_calc || scheme?.withinSlabCalc || 'day_wise').toLowerCase().replace(/[\s-]+/g, '_');
+  const withinSlabCalc = rawWithin.includes('half') ? 'half_month' : rawWithin.includes('full') ? 'full_month' : 'day_wise';
+  const rawBeyond = String(scheme?.beyond_slab_calc || scheme?.beyondSlabCalc || 'full_month').toLowerCase().replace(/[\s-]+/g, '_');
+  const beyondSlabCalc = rawBeyond.includes('day') ? 'day_wise' : rawBeyond.includes('next') ? 'next_slab' : 'full_month';
   const roundingRule = scheme?.interest_rounding || 'nearest_1';
 
   const billableDays = isPre ? Math.max(0, totalDays - 30) : totalDays;
@@ -319,6 +348,9 @@ export function calculatePledgeAccruedInterest({
 
   const paid = Number(pastInterestPaid || 0);
   const effectiveInterest = Math.max(0, roundedInterest - paid);
+  if (paid > 0 && calculationNotes) {
+    calculationNotes = `${calculationNotes} | Less prior paid: ₹${paid.toLocaleString('en-IN')}`;
+  }
 
   return {
     totalDays,

@@ -177,7 +177,7 @@ const store = {
       license_no: 'PB/TNJ/2026/891',
       gst_no: '33AAACP3601K1Z5',
       logo_url: '',
-      pledge_prefix: 'PKT',
+      pledge_prefix: '',
       repledge_prefix: 'RPL',
       receipt_prefix: 'RCP',
       voucher_prefix: 'VCH',
@@ -204,7 +204,7 @@ const store = {
     },
     prefix_settings: {
       customer_prefix: 'CUST',
-      pledge_prefix: 'PKT',
+      pledge_prefix: '',
       repledge_prefix: 'RPL',
       receipt_prefix: 'RCP',
       voucher_prefix: 'VCH',

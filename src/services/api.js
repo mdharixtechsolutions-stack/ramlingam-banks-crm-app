@@ -532,7 +532,7 @@ export const api = {
       // Offline fallback: save to local outbox and local cache
       const branchId = data.location_id || 1;
       const offlineId = Date.now();
-      const offlinePacketNo = `PKT-B${branchId}-OFF-${offlineId.toString().slice(-6)}`;
+      const offlinePacketNo = `OFF-${offlineId.toString().slice(-6)}`;
       const principal = Number(data.loan_amount || data.principal_amount || 0);
       const docFee = Number(data.doc_fee || data.doc_charges || 50);
       const appraisalFee = Number(data.appraisal_fee || 0);
@@ -713,19 +713,25 @@ export const api = {
 
       const scheme = cachedSchemes.find((s) => Number(s.id) === Number(pledge.scheme_id)) || cachedSchemes[0] || {};
       const loanDateStr = pledge.loan_date || pledge.disbursement_date || todayIso;
-      const pastInterestPaid = cachedReps
-        .filter((r) => (Number(r.pledge_id) === Number(pledge.id) || r.pledge_no === pledge.pledge_no) && r.bill_status !== 'cancelled')
-        .reduce((s, r) => s + Number(r.interest_paid || 0), 0);
+      const interestStartDateStr = pledge.interest_reset_date || pledge.last_interest_settled_date || loanDateStr;
+      const isResetCycle = Boolean(pledge.interest_reset_date || pledge.last_interest_settled_date);
+      const pastInterestPaid = isResetCycle
+        ? cachedReps
+            .filter((r) => (Number(r.pledge_id) === Number(pledge.id) || r.pledge_no === pledge.pledge_no) && r.bill_status !== 'cancelled' && String(r.payment_date || '') > String(interestStartDateStr) && r.payment_type !== 'part_release')
+            .reduce((s, r) => s + Number(r.interest_paid || 0), 0)
+        : cachedReps
+            .filter((r) => (Number(r.pledge_id) === Number(pledge.id) || r.pledge_no === pledge.pledge_no) && r.bill_status !== 'cancelled')
+            .reduce((s, r) => s + Number(r.interest_paid || 0), 0);
       const principal = Number(pledge.current_principal_balance ?? pledge.loan_amount ?? 0);
 
       const calc = calculatePledgeInterest({
         principal,
-        loanDate: loanDateStr,
+        loanDate: interestStartDateStr,
         paymentDate: effectiveDateStr,
         pledgeMonthlyRate: pledge.interest_rate_monthly,
         scheme,
-        interestMethod: pledge.interest_method || 'post',
-        advanceInterestDeducted: Number(pledge.advance_interest_deducted || 0),
+        interestMethod: isResetCycle ? 'post' : (pledge.interest_method || 'post'),
+        advanceInterestDeducted: isResetCycle ? 0 : Number(pledge.advance_interest_deducted || 0),
         pastInterestPaid
       });
 
@@ -743,6 +749,17 @@ export const api = {
       const emiSchedule = Array.isArray(pledge.emi_schedule) ? pledge.emi_schedule : [];
       const nextPendingEmi = emiSchedule.find((row) => row.status !== 'paid') || null;
 
+      const carryForwardInt = Math.max(0, Number(pledge.interest_carry_forward || 0));
+      const effectiveAccruedInterest = Math.max(0, calc.calculatedInterest + carryForwardInt);
+      const fmtDDMMYYYY = (iso) => {
+        const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || '');
+      };
+      const cyclePrefix = isResetCycle
+        ? `Active period: ${fmtDDMMYYYY(interestStartDateStr)} → ${fmtDDMMYYYY(effectiveDateStr)} on ₹${principal.toLocaleString('en-IN')} | `
+        : '';
+      const carryNote = carryForwardInt > 0 ? ` + ₹${carryForwardInt.toLocaleString('en-IN')} carry-forward` : '';
+
       return {
         pledge_id: pledge.id,
         pledge_no: pledge.pledge_no,
@@ -759,8 +776,8 @@ export const api = {
         is_overdue: isOverdue,
         overdue_days: overdueDays,
         current_principal: principal,
-        accrued_interest: calc.calculatedInterest,
-        calculated_interest: calc.calculatedInterest,
+        accrued_interest: effectiveAccruedInterest,
+        calculated_interest: effectiveAccruedInterest,
         pre_finish_interest: calc.preFinishInterest,
         post_finish_interest: calc.postFinishInterest,
         post_finish_applied: calc.postFinishApplied,
@@ -768,8 +785,8 @@ export const api = {
         after_int_pct: calc.afterIntPct,
         effective_monthly_rate: calc.effectiveMonthlyRate,
         penalty_amount: penalty,
-        total_payoff_amount: principal + calc.calculatedInterest + penalty,
-        calculation_notes: calc.notes,
+        total_payoff_amount: principal + effectiveAccruedInterest + penalty,
+        calculation_notes: `${cyclePrefix}${calc.notes}${carryNote}`,
         monthly_rate: pledge.interest_rate_monthly,
         scheme_name: scheme?.scheme_name || 'Standard Monthly',
         vault_status: pledge.status,
@@ -836,10 +853,16 @@ export const api = {
         const targetP = cachedPledges.find((p) => Number(p.id) === Number(data.pledge_id));
         if (targetP) {
           targetP.current_principal_balance = Math.max(0, Number(targetP.current_principal_balance || targetP.loan_amount || 0) - prinPaid);
-          targetP.accrued_interest = Math.max(0, Number(targetP.accrued_interest || 0) - intPaid);
+          const remInt = Math.max(0, Number(targetP.accrued_interest || 0) - intPaid);
           if ((targetP.current_principal_balance === 0 && data.release_packet) || data.payment_type === 'full_settlement') {
             targetP.status = 'closed';
             targetP.accrued_interest = 0;
+            targetP.interest_carry_forward = 0;
+          } else {
+            targetP.interest_reset_date = offlineRep.payment_date;
+            targetP.last_interest_settled_date = offlineRep.payment_date;
+            targetP.interest_carry_forward = remInt;
+            targetP.accrued_interest = remInt;
           }
           targetP.total_outstanding = Number(targetP.current_principal_balance || 0) + Number(targetP.accrued_interest || 0);
           offlineRep.remaining_principal = targetP.current_principal_balance;

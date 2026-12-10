@@ -16,6 +16,13 @@ function sanitizePrefix(val, fallback) {
   return PREFIX_REGEX.test(cleaned) ? cleaned : fallback;
 }
 
+function sanitizeOptionalPrefix(val, fallback = '') {
+  if (val === undefined || val === null) return fallback;
+  const cleaned = String(val).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (cleaned === '') return '';
+  return PREFIX_REGEX.test(cleaned) ? cleaned : fallback;
+}
+
 function buildSafeTelephonyConfig(telephony = {}) {
   const hasSid = Boolean(String(telephony.account_sid || '').trim());
   const hasKey = Boolean(String(telephony.api_key || '').trim());
@@ -73,7 +80,7 @@ router.get('/', (req, res) => {
       },
       prefix_settings: {
         customer_prefix: s.prefix_settings?.customer_prefix || 'CUST',
-        pledge_prefix: s.prefix_settings?.pledge_prefix || s.auto_barcode_prefix || 'PKT',
+        pledge_prefix: s.prefix_settings?.pledge_prefix ?? '',
         repledge_prefix: s.prefix_settings?.repledge_prefix || 'RPL',
         receipt_prefix: s.prefix_settings?.receipt_prefix || 'RCP',
         voucher_prefix: s.prefix_settings?.voucher_prefix || 'VCH',
@@ -169,7 +176,7 @@ router.post('/companies', requirePermission('settings'), (req, res) => {
       gst_no = '',
       logo_url = '',
       payment_qr_image = '',
-      pledge_prefix = 'PKT',
+      pledge_prefix = '',
       repledge_prefix = 'RPL',
       receipt_prefix = 'RCP',
       voucher_prefix = 'VCH',
@@ -205,7 +212,7 @@ router.post('/companies', requirePermission('settings'), (req, res) => {
       gst_no: String(gst_no || '').trim().toUpperCase(),
       logo_url: cleanLogo,
       payment_qr_image: String(payment_qr_image || '').trim(),
-      pledge_prefix: sanitizePrefix(pledge_prefix, derivedShort),
+      pledge_prefix: sanitizeOptionalPrefix(pledge_prefix, ''),
       repledge_prefix: sanitizePrefix(repledge_prefix, `${derivedShort.slice(0, 3)}RP`),
       receipt_prefix: sanitizePrefix(receipt_prefix, `${derivedShort.slice(0, 3)}RC`),
       voucher_prefix: sanitizePrefix(voucher_prefix, `${derivedShort.slice(0, 3)}VC`),
@@ -311,7 +318,7 @@ router.put('/companies/:id', requirePermission('settings'), (req, res) => {
     if (payment_qr_image !== undefined) {
       company.payment_qr_image = String(payment_qr_image || '').trim();
     }
-    if (pledge_prefix !== undefined) company.pledge_prefix = sanitizePrefix(pledge_prefix, company.pledge_prefix);
+    if (pledge_prefix !== undefined) company.pledge_prefix = sanitizeOptionalPrefix(pledge_prefix, company.pledge_prefix ?? '');
     if (repledge_prefix !== undefined) company.repledge_prefix = sanitizePrefix(repledge_prefix, company.repledge_prefix);
     if (receipt_prefix !== undefined) company.receipt_prefix = sanitizePrefix(receipt_prefix, company.receipt_prefix);
     if (voucher_prefix !== undefined) company.voucher_prefix = sanitizePrefix(voucher_prefix, company.voucher_prefix);
@@ -496,7 +503,7 @@ router.put('/', requirePermission('settings'), (req, res) => {
       const current = store.settings.prefix_settings || {};
       const updated = {
         customer_prefix: sanitizePrefix(prefix_settings.customer_prefix, current.customer_prefix || 'CUST'),
-        pledge_prefix: sanitizePrefix(prefix_settings.pledge_prefix, current.pledge_prefix || 'PKT'),
+        pledge_prefix: sanitizeOptionalPrefix(prefix_settings.pledge_prefix, current.pledge_prefix ?? ''),
         repledge_prefix: sanitizePrefix(prefix_settings.repledge_prefix, current.repledge_prefix || 'RPL'),
         receipt_prefix: sanitizePrefix(prefix_settings.receipt_prefix, current.receipt_prefix || 'RCP'),
         voucher_prefix: sanitizePrefix(prefix_settings.voucher_prefix, current.voucher_prefix || 'VCH'),

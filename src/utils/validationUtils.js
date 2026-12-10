@@ -77,7 +77,7 @@ export function validateCustomerIdentity({
   phone = '',
   aadhaar_number = '',
   pan_number = '',
-  aadhaarRequired = true,
+  aadhaarRequired = false,
   panRequired = false
 } = {}) {
   const errors = {};
