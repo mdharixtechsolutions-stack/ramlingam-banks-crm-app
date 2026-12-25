@@ -166,14 +166,33 @@
       "check_out_time": "",
       "work_hours": 0,
       "source": "auto_login",
-      "last_login_time": "11:42",
+      "last_login_time": "12:26",
       "remarks": "Auto-marked Present on first login (11:42 IST)",
       "updated_by": "System (Auto Login)",
-      "updated_at": "2026-12-25T06:12:16.656Z"
+      "updated_at": "2026-12-25T06:56:31.010Z"
     }
   ],
   "staffSalarySlips": [],
   "staffLoginLogs": [
+    {
+      "id": 2,
+      "staff_id": 1,
+      "staff_code": "STF-01",
+      "username": "admin",
+      "full_name": "System Super Administrator",
+      "role": "Super Admin",
+      "branch_id": 1,
+      "branch_name": "Thanjavur",
+      "login_date": "2026-12-25",
+      "login_month": "2026-12",
+      "login_time": "12:26:31",
+      "login_at": "2026-12-25T06:56:31.010Z",
+      "source": "Web Browser",
+      "device": "Desktop (Google Chrome)",
+      "ip_address": "127.0.0.1",
+      "attendance_auto_marked": false,
+      "status": "success"
+    },
     {
       "id": 1,
       "staff_id": 1,

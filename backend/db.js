@@ -82,10 +82,12 @@ const store = {
     rate24k: 7850.00,
     rate22k: 7200.00,
     rate18k: 5890.00,
+    silverRatePerGram: 96.00,
     silverRate10g: 960.00,
     previousRate24k: 7920.00,
     previousRate22k: 7260.00,
     previousRate18k: 5940.00,
+    previousSilverRatePerGram: 97.00,
     previousSilverRate10g: 970.00,
     safeLtvThreshold: 75,
     updatedAt: new Date().toISOString(),
@@ -95,6 +97,7 @@ const store = {
         rate24k: 7960,
         rate22k: 7300,
         rate18k: 5970,
+        silverRatePerGram: 97.5,
         silverRate10g: 975
       },
       {
@@ -102,6 +105,7 @@ const store = {
         rate24k: 7920,
         rate22k: 7260,
         rate18k: 5940,
+        silverRatePerGram: 97,
         silverRate10g: 970
       },
       {
@@ -109,6 +113,7 @@ const store = {
         rate24k: 7850,
         rate22k: 7200,
         rate18k: 5890,
+        silverRatePerGram: 96,
         silverRate10g: 960
       }
     ]
@@ -356,6 +361,25 @@ function hydrateStoreFromDisk() {
       if (loaded && typeof loaded === 'object') {
         for (const [key, val] of Object.entries(loaded)) {
           store[key] = val;
+        }
+        // Convert older snapshots that stored silver as a 10g total into the
+        // canonical per-gram field while retaining the legacy alias for clients.
+        if (store.goldRates && typeof store.goldRates === 'object') {
+          const rates = store.goldRates;
+          if (rates.silverRatePerGram === undefined && Number(rates.silverRate10g) > 0) {
+            rates.silverRatePerGram = Number(rates.silverRate10g) / 10;
+          }
+          if (rates.previousSilverRatePerGram === undefined && Number(rates.previousSilverRate10g) > 0) {
+            rates.previousSilverRatePerGram = Number(rates.previousSilverRate10g) / 10;
+          }
+          if (Array.isArray(rates.rateHistory)) {
+            rates.rateHistory = rates.rateHistory.map((entry) => ({
+              ...entry,
+              ...(entry.silverRatePerGram === undefined && Number(entry.silverRate10g) > 0
+                ? { silverRatePerGram: Number(entry.silverRate10g) / 10 }
+                : {})
+            }));
+          }
         }
         if (!Array.isArray(store.staffAttendance)) store.staffAttendance = [];
         if (!Array.isArray(store.staffSalarySlips)) store.staffSalarySlips = [];

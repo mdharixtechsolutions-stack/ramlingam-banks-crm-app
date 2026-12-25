@@ -1004,8 +1004,8 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
               _RatePill(label: '22K Gold / g', value: formatInr(asDouble(rates['rate22k']))),
               _RatePill(label: '18K Gold / g', value: formatInr(asDouble(rates['rate18k']))),
               _RatePill(
-                label: 'Silver / 10g',
-                value: formatInr(asDouble(rates['silverRate10g'])),
+                label: 'Silver / gram',
+                value: formatInr(asDouble(rates['silverRatePerGram'] ?? (asDouble(rates['silverRate10g']) / 10))),
               ),
             ],
           ),

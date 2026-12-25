@@ -15,8 +15,7 @@ export function getRateForPurity(purity, goldRates) {
   if (p.includes('24')) return Number(goldRates?.rate24k || 7850);
   if (p.includes('18')) return Number(goldRates?.rate18k || 5890);
   if (p.includes('SILVER')) {
-    const silver10g = Number(goldRates?.silverRate10g || 960);
-    return Math.round(silver10g / 10);
+    return Number(goldRates?.silverRatePerGram ?? Number(goldRates?.silverRate10g || 960) / 10);
   }
   return Number(goldRates?.rate22k || 7200);
 }

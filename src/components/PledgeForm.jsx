@@ -242,7 +242,7 @@ export default function PledgeForm({
   const is18K = purityKarat.includes('18K');
   const isSilver = purityKarat.toLowerCase().includes('silver');
   const currentGoldRate = isSilver
-    ? Math.round((Number(goldRates?.silverRate10g || 960)) / 10)
+    ? Number(goldRates?.silverRatePerGram ?? Number(goldRates?.silverRate10g || 960) / 10)
     : is24K
       ? (goldRates?.rate24k || 7850)
       : is18K
@@ -878,8 +878,11 @@ export default function PledgeForm({
     if (field === 'jewel_master_id') {
       const jm = jewels.find(j => j.id === Number(value));
       if (jm) {
+        const isSilverItem = `${jm.item_name || ''} ${jm.standard_purity || ''}`.toLowerCase().includes('silver');
+        const selectedPurity = isSilverItem ? 'Silver' : (jm.standard_purity || purityKarat);
         updated[index].item_type = jm.item_name;
-        updated[index].purity = jm.standard_purity;
+        updated[index].purity = selectedPurity;
+        setPurityKarat(selectedPurity);
       }
     }
 
@@ -2655,11 +2658,11 @@ export default function PledgeForm({
 
             <div className="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2 text-xs">
               <div className="flex justify-between text-slate-600">
-                <span>Certified Net Gold Weight:</span>
+                <span>Certified Net {isSilver ? 'Silver' : 'Gold'} Weight:</span>
                 <span className="font-mono font-bold text-slate-900">{totalNetWeight.toFixed(3)}g</span>
               </div>
               <div className="flex justify-between text-slate-600">
-                <span>Gold Rate Applied:</span>
+                <span>{isSilver ? 'Silver' : 'Gold'} Rate Applied:</span>
                 <span className="font-mono font-bold text-amber-900">₹{currentGoldRate.toLocaleString()} / g</span>
               </div>
               <div className="flex justify-between text-slate-600 pt-1 border-t border-slate-100">
@@ -2761,12 +2764,12 @@ export default function PledgeForm({
             </h3>
 
             {/* Loan Date & Calculated Due Date */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 items-start gap-3">
+              <div className="min-w-0">
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Loan Date (DD/MM/YYYY) *
                 </label>
-                <div className="flex items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-1.5">
                   <input
                     type="text"
                     inputMode="numeric"
@@ -2778,7 +2781,7 @@ export default function PledgeForm({
                       const iso = parseDateToISO(masked);
                       if (iso) setLoanDate(iso);
                     }}
-                    className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
+                    className="min-w-0 flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
                     required
                   />
                   <input
@@ -2792,21 +2795,21 @@ export default function PledgeForm({
                       }
                     }}
                     aria-label="Pick Loan Date"
-                    className="w-9 shrink-0 bg-white border border-slate-300 rounded-lg px-1.5 py-1.5 text-xs font-mono text-slate-700 focus:border-amber-500 focus:outline-none cursor-pointer"
+                    className="h-[38px] w-10 shrink-0 bg-white border border-slate-300 rounded-lg px-1.5 text-xs font-mono text-slate-700 focus:border-amber-500 focus:outline-none cursor-pointer"
                   />
                 </div>
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Calculated Due Date (DD/MM/YYYY)
+                  <label className="block min-w-0 text-xs font-semibold text-slate-700">
+                    Calculated Due Date
                   </label>
-                  <span className="text-[10px] text-slate-500">
-                    {loanRepaymentType === 'emi' ? `${emiTenureMonths} Mo EMI` : `${selectedScheme?.max_tenure_months || 12} Mo Scheme`}
+                  <span className="ml-2 shrink-0 whitespace-nowrap text-[10px] text-slate-500">
+                    {loanRepaymentType === 'emi' ? `${emiTenureMonths} Mo · EMI` : `${selectedScheme?.max_tenure_months || 12} Mo · Scheme`}
                   </span>
                 </div>
                 {isEditMode ? (
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex min-w-0 items-center gap-1.5">
                     <input
                       type="text"
                       inputMode="numeric"
@@ -2818,7 +2821,7 @@ export default function PledgeForm({
                         const iso = parseDateToISO(masked);
                         if (iso) setEditDueDate(iso);
                       }}
-                      className="w-full bg-amber-50/50 border border-amber-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-amber-950 focus:border-amber-500 focus:outline-none"
+                      className="min-w-0 flex-1 bg-amber-50/50 border border-amber-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-amber-950 focus:border-amber-500 focus:outline-none"
                     />
                     <input
                       type="date"
@@ -2831,11 +2834,11 @@ export default function PledgeForm({
                         }
                       }}
                       aria-label="Pick Due Date"
-                      className="w-9 shrink-0 bg-amber-50/50 border border-amber-300 rounded-lg px-1.5 py-1.5 text-xs font-mono text-amber-950 focus:border-amber-500 focus:outline-none cursor-pointer"
+                      className="h-[38px] w-10 shrink-0 bg-amber-50/50 border border-amber-300 rounded-lg px-1.5 text-xs font-mono text-amber-950 focus:border-amber-500 focus:outline-none cursor-pointer"
                     />
                   </div>
                 ) : (
-                  <div className="w-full bg-slate-100 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-extrabold text-slate-800 flex items-center justify-between">
+                  <div className="min-h-[38px] w-full bg-slate-100 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-extrabold text-slate-800 flex items-center justify-between gap-2">
                     <span>{computedDueDate ? formatDate(computedDueDate) : '—'}</span>
                     <span className="text-[10px] font-sans font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">Auto Synced</span>
                   </div>

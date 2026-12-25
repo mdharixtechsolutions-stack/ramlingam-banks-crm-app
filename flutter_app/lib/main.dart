@@ -1235,7 +1235,7 @@ class _DashboardTab extends StatelessWidget {
                 const SizedBox(width: 8),
                 _RateChip(
                   label: 'Silver',
-                  value: '${formatInr(rates['silverRate10g'] ?? 960)}/10g',
+                  value: '${formatInr(rates['silverRatePerGram'] ?? ((rates['silverRate10g'] ?? 960) / 10))}/g',
                 ),
               ],
             ),

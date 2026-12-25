@@ -69,7 +69,7 @@ export default function GoldLoanCalculatorModal({
   const getRateForPurity = (purity) => {
     if (purity === '24K') return Number(goldRates?.rate24k || 7850);
     if (purity === '18K') return Number(goldRates?.rate18k || 5890);
-    if (purity === 'Silver') return Math.round(Number(goldRates?.silverRate10g || 960) / 10);
+    if (purity === 'Silver') return Number(goldRates?.silverRatePerGram ?? Number(goldRates?.silverRate10g || 960) / 10);
     return Number(goldRates?.rate22k || 7200);
   };
 

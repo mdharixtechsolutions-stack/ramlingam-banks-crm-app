@@ -868,7 +868,7 @@ class _EditGoldRatesSheetState extends State<EditGoldRatesSheet> {
     _r24 = TextEditingController(text: (widget.rates['rate24k'] ?? 7850).toString());
     _r22 = TextEditingController(text: (widget.rates['rate22k'] ?? 7200).toString());
     _r18 = TextEditingController(text: (widget.rates['rate18k'] ?? 5890).toString());
-    _silver = TextEditingController(text: (widget.rates['silverRate10g'] ?? 960).toString());
+    _silver = TextEditingController(text: (widget.rates['silverRatePerGram'] ?? ((widget.rates['silverRate10g'] ?? 960) / 10)).toString());
   }
 
   @override
@@ -896,7 +896,7 @@ class _EditGoldRatesSheetState extends State<EditGoldRatesSheet> {
           const SizedBox(height: 10),
           TextField(controller: _r18, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: '18K Gold (₹/g)', border: OutlineInputBorder())),
           const SizedBox(height: 10),
-          TextField(controller: _silver, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Silver (₹/10g)', border: OutlineInputBorder())),
+          TextField(controller: _silver, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Silver (₹/gram)', border: OutlineInputBorder())),
           const SizedBox(height: 14),
           FilledButton(
             onPressed: _saving
@@ -908,7 +908,7 @@ class _EditGoldRatesSheetState extends State<EditGoldRatesSheet> {
                         'rate24k': num.tryParse(_r24.text.trim()) ?? 7850,
                         'rate22k': num.tryParse(_r22.text.trim()) ?? 7200,
                         'rate18k': num.tryParse(_r18.text.trim()) ?? 5890,
-                        'silverRate10g': num.tryParse(_silver.text.trim()) ?? 960,
+                        'silverRatePerGram': num.tryParse(_silver.text.trim()) ?? 96,
                       });
                       if (context.mounted) Navigator.pop(context);
                       widget.onSaved();

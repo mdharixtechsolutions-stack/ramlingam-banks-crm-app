@@ -203,7 +203,7 @@ router.get('/config', (req, res) => {
   const comp = getDefaultCompany(store);
   return res.json({
     config,
-    goldRates: store.goldRates || { rate24k: 7850, rate22k: 7200, rate18k: 5890, silverRate10g: 960 },
+    goldRates: store.goldRates || { rate24k: 7850, rate22k: 7200, rate18k: 5890, silverRatePerGram: 96 },
     companyProfile: {
       company_name: comp?.company_name || store.settings?.company_name || 'Pledge360 Gold Finance',
       phone: comp?.phone || store.settings?.phone || '',
@@ -315,7 +315,7 @@ router.get('/dashboard', requireCustomerAuth, (req, res) => {
 
   return res.json({
     config,
-    goldRates: store.goldRates || { rate24k: 7850, rate22k: 7200, rate18k: 5890, silverRate10g: 960 },
+    goldRates: store.goldRates || { rate24k: 7850, rate22k: 7200, rate18k: 5890, silverRatePerGram: 96 },
     companyProfile: {
       company_name: comp?.company_name || store.settings?.company_name || 'Pledge360 Gold Finance',
       phone: comp?.phone || store.settings?.phone || '',

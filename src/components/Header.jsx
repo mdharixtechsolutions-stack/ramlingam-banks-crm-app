@@ -55,7 +55,7 @@ export default function Header({
     rate24k: goldRates?.rate24k || 7850,
     rate22k: goldRates?.rate22k || 7200,
     rate18k: goldRates?.rate18k || 5890,
-    silverRate10g: goldRates?.silverRate10g || 960,
+    silverRatePerGram: goldRates?.silverRatePerGram ?? Number(goldRates?.silverRate10g || 960) / 10,
     safeLtvThreshold: goldRates?.safeLtvThreshold || 75
   });
   const [savingRate, setSavingRate] = useState(false);
@@ -514,7 +514,7 @@ export default function Header({
                   rate24k: goldRates?.rate24k || 7850,
                   rate22k: goldRates?.rate22k || 7200,
                   rate18k: goldRates?.rate18k || 5890,
-                  silverRate10g: goldRates?.silverRate10g || 960,
+                  silverRatePerGram: goldRates?.silverRatePerGram ?? Number(goldRates?.silverRate10g || 960) / 10,
                   safeLtvThreshold: goldRates?.safeLtvThreshold || 75
                 });
                 setShowRateModal(true);
@@ -653,7 +653,7 @@ export default function Header({
             <span className="text-[#D6CFC2]">·</span>
             <span>
               <span className="font-sans text-[#78716C] text-[11px]">Silver:</span>{' '}
-              <strong className="text-[#1C1917]">₹{(goldRates?.silverRate10g || 960).toLocaleString('en-IN')}</strong>/10g
+              <strong className="text-[#1C1917]">₹{Number(goldRates?.silverRatePerGram ?? Number(goldRates?.silverRate10g || 960) / 10).toLocaleString('en-IN')}</strong>/g
             </span>
           </div>
 
@@ -756,12 +756,13 @@ export default function Header({
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Silver / 10g (₹)</label>
+                  <label className="block font-bold text-slate-700 mb-1">Silver / gram (₹)</label>
                   <input
                     type="number"
-                    min="100"
-                    value={rateForm.silverRate10g}
-                    onChange={(e) => setRateForm({ ...rateForm, silverRate10g: Number(e.target.value) || 0 })}
+                    min="1"
+                    step="0.01"
+                    value={rateForm.silverRatePerGram}
+                    onChange={(e) => setRateForm({ ...rateForm, silverRatePerGram: Number(e.target.value) || 0 })}
                     className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-mono font-bold focus:bg-white focus:border-amber-500 focus:outline-none"
                     required
                   />

@@ -54,6 +54,15 @@ function formatINR(val) {
   return `₹${Math.round(Number(val) || 0).toLocaleString('en-IN')}`;
 }
 
+function toBusinessDateKey(value) {
+  if (!value) return '';
+  const raw = String(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const date = new Date(raw.includes('T') ? raw : raw.replace(' ', 'T'));
+  if (Number.isNaN(date.getTime())) return raw.slice(0, 10);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 export default function Dashboard({
   stats,
   goldRates,
@@ -68,7 +77,10 @@ export default function Dashboard({
   onOpenCalculator
 }) {
   const today = new Date();
-  const todayStr = today.toISOString().split('T')[0];
+  // Loan and receipt dates are business-local calendar dates (YYYY-MM-DD).
+  // Using toISOString() here shifts the date to UTC and can hide today's loans
+  // during the first hours of the local day.
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   const monthlyDisbursementData = React.useMemo(
     () => buildMonthlyDisbursementData(pledges, repayments),
     [pledges, repayments]
@@ -104,7 +116,7 @@ export default function Dashboard({
   // Today Principal & Interest Collection (exclude cancelled receipts)
   const activeRepayments = repayments.filter((r) => r.bill_status !== 'cancelled');
   const todayRepayments = activeRepayments.filter(
-    (r) => String(r.payment_date || r.created_at || '').slice(0, 10) === todayStr
+    (r) => toBusinessDateKey(r.payment_date || r.created_at) === todayStr
   );
   const todayPrin =
     stats?.todayPrincipalCollected ??
@@ -133,7 +145,7 @@ export default function Dashboard({
   // Today Loans (disbursed today)
   const todayPledges = pledges.filter((p) => {
     if (p.status === 'cancelled' || p.bill_status === 'cancelled') return false;
-    const pDate = String(p.disbursement_date || p.created_at || '').slice(0, 10);
+    const pDate = toBusinessDateKey(p.disbursement_date || p.created_at);
     return pDate === todayStr;
   });
   const todayDisbursedAmount = todayPledges.reduce(
