@@ -2094,13 +2094,13 @@ export default function PawnTicketModal({
                   </div>
 
                   {/* Row 2: Compact Gold Ornaments Table + Financial Summary */}
-                  <div className="grid grid-cols-12 gap-2.5 py-2 border-b border-slate-300 text-[10px]">
+                  <div className="grid grid-cols-12 gap-2.5 py-2 border-b border-slate-300 text-[10px] pledge360-ticket-details-row">
                     {/* Items Table */}
-                    <div className="col-span-12 sm:col-span-7 overflow-x-auto">
+                    <div className="col-span-12 pledge360-ticket-items-wrap">
                       <span className="text-[9px] uppercase font-bold text-slate-500 block mb-1">
                         {t.itemsTitle}
                       </span>
-                      <table className="w-full text-left border border-slate-300 text-[9.5px]">
+                      <table className={`w-full table-fixed text-left border border-slate-300 text-[9.5px] pledge360-ticket-items-table ${ticketPrintDesign.show_damage_condition ? 'has-damage' : ''}`}>
                         <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300">
                           <tr>
                             <th className="px-1.5 py-1">{t.sno}</th>
@@ -2173,6 +2173,7 @@ export default function PawnTicketModal({
                               )}
                               {t.totalWt}:
                             </td>
+                            <td className="px-1.5 py-1" aria-label="Quantity total not shown" />
                             <td className="px-1.5 py-1 text-right">{Number(loan.gross_weight || 0).toFixed(2)}g</td>
                             <td className="px-1.5 py-1 text-right">{Number(loan.stone_weight || 0).toFixed(2)}g</td>
                             <td className="px-1.5 py-1 text-right text-amber-950 font-black">
@@ -2185,7 +2186,7 @@ export default function PawnTicketModal({
                     </div>
 
                     {/* Financial Summary Box */}
-                    <div className="col-span-12 sm:col-span-5 bg-amber-50/70 border border-amber-200 rounded-lg p-2 space-y-1 font-mono text-[10px]">
+                    <div className="col-span-12 bg-amber-50/70 border border-amber-200 rounded-lg p-2 space-y-1 font-mono text-[10px] pledge360-ticket-financial-summary">
                       <div className="flex justify-between font-sans text-slate-700">
                         <span>{t.scheme}:</span>
                         <strong className="text-slate-900 truncate max-w-[140px]">
