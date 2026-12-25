@@ -150,9 +150,50 @@
       "is_active": 1
     }
   ],
-  "staffAttendance": [],
+  "staffAttendance": [
+    {
+      "id": 1,
+      "staff_id": 1,
+      "staff_code": "STF-01",
+      "full_name": "System Super Administrator",
+      "role": "Super Admin",
+      "branch_id": 1,
+      "branch_name": "Thanjavur",
+      "date": "2026-12-25",
+      "month": "2026-12",
+      "status": "Present",
+      "check_in_time": "11:42",
+      "check_out_time": "",
+      "work_hours": 0,
+      "source": "auto_login",
+      "last_login_time": "11:42",
+      "remarks": "Auto-marked Present on first login (11:42 IST)",
+      "updated_by": "System (Auto Login)",
+      "updated_at": "2026-12-25T06:12:16.656Z"
+    }
+  ],
   "staffSalarySlips": [],
-  "staffLoginLogs": [],
+  "staffLoginLogs": [
+    {
+      "id": 1,
+      "staff_id": 1,
+      "staff_code": "STF-01",
+      "username": "admin",
+      "full_name": "System Super Administrator",
+      "role": "Super Admin",
+      "branch_id": 1,
+      "branch_name": "Thanjavur",
+      "login_date": "2026-12-25",
+      "login_month": "2026-12",
+      "login_time": "11:42:16",
+      "login_at": "2026-12-25T06:12:16.656Z",
+      "source": "Web Browser",
+      "device": "Desktop (Google Chrome)",
+      "ip_address": "127.0.0.1",
+      "attendance_auto_marked": true,
+      "status": "success"
+    }
+  ],
   "passwordResetRequests": [],
   "companies": [
     {
@@ -801,6 +842,12 @@
   "pledges": [],
   "repledges": [],
   "repayments": [],
+  "auctions": [],
+  "dayClosings": [],
+  "branchCashBalances": {},
+  "branchBankBalances": {},
+  "branchTransfers": [],
+  "voiceCallLogs": [],
   "vaultLockers": [
     {
       "id": 1,
@@ -850,11 +897,5 @@
     "totalPackets": 0
   },
   "vaultAuditHistory": [],
-  "auctions": [],
-  "dayClosings": [],
-  "branchCashBalances": {},
-  "branchBankBalances": {},
-  "branchTransfers": [],
-  "voiceCallLogs": [],
   "syncIdempotency": {}
 }

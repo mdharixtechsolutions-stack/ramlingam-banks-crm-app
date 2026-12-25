@@ -194,7 +194,7 @@ export default function PledgeForm({
       stone_weight: 0,
       net_weight: 0,
       purity: '22K (916)',
-      damage: 'None / Good Condition',
+      damage: 'None',
       weight_capture_mode: 'manual',
       scale_reading_at: null
     }
@@ -330,7 +330,7 @@ export default function PledgeForm({
           stone_weight: Number(it.stone_weight) || 0,
           net_weight: Number(it.net_weight) || Math.max(0, (Number(it.gross_weight) || 0) - (Number(it.stone_weight) || 0)),
           purity: it.purity || normalizedPurity,
-          damage: it.damage || it.damage_condition || it.item_condition || 'None / Good Condition',
+          damage: it.damage || it.damage_condition || it.item_condition || 'None',
           weight_capture_mode: it.weight_capture_mode || editingPledge.weight_capture_mode || 'manual',
           scale_reading_at: it.scale_reading_at || editingPledge.scale_reading_at || null,
           status: it.status || 'active'
@@ -348,7 +348,7 @@ export default function PledgeForm({
           stone_weight: Number(editingPledge.stone_weight) || 0,
           net_weight: Number(editingPledge.net_weight) || 0,
           purity: normalizedPurity,
-          damage: 'None / Good Condition',
+          damage: 'None',
           weight_capture_mode: editingPledge.weight_capture_mode || 'manual',
           scale_reading_at: editingPledge.scale_reading_at || null,
           status: 'active'
@@ -908,7 +908,7 @@ export default function PledgeForm({
         stone_weight: 0,
         net_weight: 0,
         purity: purityKarat,
-        damage: 'None / Good Condition',
+        damage: 'None',
         weight_capture_mode: 'manual',
         scale_reading_at: null
       }
@@ -2267,28 +2267,38 @@ export default function PledgeForm({
             </div>
           </div>
 
-          <div className="overflow-x-auto bg-white rounded-lg border border-slate-200 shadow-xs">
-            <table className="w-full text-xs text-left">
+          <div className="w-full overflow-hidden bg-white rounded-lg border border-slate-200 shadow-xs">
+            <table className="w-full min-w-0 table-fixed text-xs text-left">
+              <colgroup>
+                <col className="w-[21%]" />
+                <col className="w-[16%]" />
+                <col className="w-[7%]" />
+                <col className="w-[16%]" />
+                <col className="w-[8%]" />
+                <col className="w-[7%]" />
+                <col className="w-[18%]" />
+                <col className="w-[3%]" />
+              </colgroup>
               <thead>
                 <tr className="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
                   <th className="p-2.5">Jewel Master Item</th>
                   <th className="p-2.5">Description / Hallmark</th>
-                  <th className="p-2.5 text-center w-14">Qty</th>
-                  <th className="p-2.5 text-right w-36">Gross Wt (g) &amp; Scale</th>
-                  <th className="p-2.5 text-right w-20">Deduction (g)</th>
-                  <th className="p-2.5 text-right w-20">Net Wt (g)</th>
-                  <th className="p-2.5 w-44">Damage / Condition</th>
-                  <th className="p-2.5 text-center w-10"></th>
+                  <th className="p-2.5 text-center">Qty</th>
+                  <th className="p-2.5 text-center">Gross Wt (g) &amp; Scale</th>
+                  <th className="p-2.5 text-center">Deduction (g)</th>
+                  <th className="p-2.5 text-center">Net Wt (g)</th>
+                  <th className="p-2.5">Damage / Condition</th>
+                  <th className="p-2.5 text-center"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {items.map((it, idx) => (
                   <tr key={it.id} className={`hover:bg-amber-50/30 ${activeScaleItemIndex === idx ? 'bg-indigo-50/40' : ''}`}>
-                    <td className="p-2">
+                    <td className="p-2 align-middle">
                       <select
                         value={it.jewel_master_id}
                         onChange={(e) => handleItemChange(idx, 'jewel_master_id', e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs text-slate-800 focus:bg-white focus:border-amber-500 focus:outline-none"
+                        className="w-full min-w-0 bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs text-slate-800 focus:bg-white focus:border-amber-500 focus:outline-none"
                       >
                         {jewels.map(j => (
                           <option key={j.id} value={j.id}>
@@ -2298,7 +2308,7 @@ export default function PledgeForm({
                       </select>
                     </td>
 
-                    <td className="p-2">
+                    <td className="p-2 align-middle">
                       <IndicInput
                         value={it.item_description}
                         onChange={(e) => handleItemChange(idx, 'item_description', e.target.value)}
@@ -2307,7 +2317,7 @@ export default function PledgeForm({
                       />
                     </td>
 
-                    <td className="p-2">
+                    <td className="p-2 align-middle">
                       <input
                         type="number"
                         min="1"
@@ -2317,8 +2327,8 @@ export default function PledgeForm({
                       />
                     </td>
 
-                    <td className="p-2">
-                      <div className="flex items-center gap-1">
+                    <td className="p-2 align-middle">
+                      <div className="flex min-w-0 items-center gap-1">
                         <input
                           type="number"
                           step="0.001"
@@ -2326,7 +2336,7 @@ export default function PledgeForm({
                           value={it.gross_weight}
                           onFocus={() => setActiveScaleItemIndex(idx)}
                           onChange={(e) => handleItemChange(idx, 'gross_weight', e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs text-right text-slate-900 font-mono font-bold focus:bg-white focus:border-amber-500 focus:outline-none"
+                          className="w-20 shrink-0 bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs text-center text-slate-900 font-mono font-bold focus:bg-white focus:border-amber-500 focus:outline-none"
                         />
                         <button
                           type="button"
@@ -2339,19 +2349,17 @@ export default function PledgeForm({
                         >
                           <Scale className="w-3.5 h-3.5" />
                         </button>
-                      </div>
-                      <div className="mt-0.5 flex justify-end">
                         {it.weight_capture_mode === 'scale' ? (
-                          <span className="text-[9px] font-bold text-emerald-800 bg-emerald-100 px-1 py-0.5 rounded border border-emerald-300 inline-flex items-center gap-0.5">
+                          <span className="ml-1 whitespace-nowrap text-[9px] font-bold text-emerald-800 bg-emerald-100 px-1 py-0.5 rounded border border-emerald-300 inline-flex items-center gap-0.5">
                             <Scale className="w-2.5 h-2.5 text-emerald-700" /> Scale Verified
                           </span>
                         ) : (
-                          <span className="text-[9px] text-slate-400 font-medium">Manual</span>
+                          <span className="ml-1 whitespace-nowrap text-[9px] text-slate-400 font-medium">Manual</span>
                         )}
                       </div>
                     </td>
 
-                    <td className="p-2">
+                    <td className="p-2 align-middle">
                       <input
                         type="number"
                         step="0.001"
@@ -2362,32 +2370,24 @@ export default function PledgeForm({
                       />
                     </td>
 
-                    <td className="p-2 text-right font-mono font-extrabold text-amber-900">
+                    <td className="p-2 align-middle text-center font-mono font-extrabold text-amber-900">
                       {Number(it.net_weight || 0).toFixed(3)}g
                     </td>
 
-                    <td className="p-2">
-                      <IndicInput
-                        list={`damage-suggestions-${idx}`}
-                        value={it.damage ?? 'None / Good Condition'}
+                    <td className="p-2 align-middle">
+                      <select
+                        value={['None', 'Good Condition', 'Bend', 'Cut'].includes(it.damage) ? it.damage : it.damage === 'None / Good Condition' ? 'Good Condition' : 'None'}
                         onChange={(e) => handleItemChange(idx, 'damage', e.target.value)}
-                        placeholder="None / Damage notes"
-                        showLanguageBadge={false}
                         className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs text-slate-800 focus:bg-white focus:border-amber-500 focus:outline-none"
-                      />
-                      <datalist id={`damage-suggestions-${idx}`}>
-                        <option value="None / Good Condition" />
-                        <option value="Minor Dent / Bent" />
-                        <option value="Broken Hook / Clasp" />
-                        <option value="Missing Stone / Enamel Loss" />
-                        <option value="Soldering Joint Defect" />
-                        <option value="Heavy Scratches / Wear" />
-                        <option value="Minor Polish Faded" />
-                        <option value="Repair Required" />
-                      </datalist>
+                      >
+                        <option value="None">None</option>
+                        <option value="Good Condition">Good Condition</option>
+                        <option value="Bend">Bend</option>
+                        <option value="Cut">Cut</option>
+                      </select>
                     </td>
 
-                    <td className="p-2 text-center">
+                    <td className="p-2 align-middle text-center">
                       <button
                         type="button"
                         onClick={() => removeItemRow(idx)}
